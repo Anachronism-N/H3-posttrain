@@ -3,6 +3,10 @@
 MiniMax-H3 post-training for music-driven dance video (OmniDance): bidirectional LoRA SFT (DeCFG adapters,
 guidance loss, Hybrid BF16 base), AR/causal experiments, music-condition injection, evaluation and review tooling.
 
+## Stage 2 with SOL61
+
+Use the [image and caption pilot](experiments/sol61_i2v/README.md) to prepare H3 references with the original SOL61 choreography paragraphs. The optional beat grid stays separate from the caption. The pilot includes a dataset loader and a standalone rhythm adapter.
+
 ## Layout
 - `scripts_omnidance/exp/h3ar/` — H3 training / sampling / caching: `train_ha2.sh`, `q2_20261010.sh` (job launcher),
   `sample_h3_ar.py` (bi / block-causal AR sampler), `h3_causal.py`, `text_recache.py` / `nega_cache.py` (rich-prompt and

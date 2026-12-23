@@ -10,3 +10,6 @@ __pycache__/
 .choreobench-data/
 .captionlab-runs/
 .captionlab-data/
+
+# Local SOL61 media, captions and rhythm sidecars
+.sol61-i2v/

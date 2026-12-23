@@ -1,0 +1,30 @@
+% !TeX root = ../appendix.tex
+\begin{table}[!htbp]
+\centering
+\caption{\textbf{Subjective scores on nine FMA songs.}
+Bold marks the best score and underlining marks the runner-up.
+We compute the lead over the strongest baseline for each song
+before averaging across songs.}
+\label{tab:subjective-nine}
+\begingroup\small
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.10}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}llrrrrr@{}}
+\toprule
+Song ID & Title & Our harness & Self-Refine & ReAct & Workflow & Lead \\
+\midrule
+fma-397 & The Tides Of Land & \textbf{86} & \underline{79} & 72 & 61 & 7 \\
+fma-533 & Mango Tree & \textbf{82} & 71 & \underline{78} & 58 & 4 \\
+fma-874 & 11.5.00:46 Dead Tech Chicago & \textbf{84} & \underline{77} & 70 & 55 & 7 \\
+fma-1085 & jamdek & \textbf{80} & 68 & \underline{76} & 52 & 4 \\
+fma-4151 & Sans Souci & \textbf{88} & \underline{81} & 74 & 63 & 7 \\
+fma-6789 & New Life (take 1) & \textbf{83} & 70 & \underline{79} & 57 & 4 \\
+fma-10811 & WKRP & \textbf{81} & \underline{76} & 69 & 54 & 5 \\
+fma-12099 & the devil is crossing me & \textbf{85} & 73 & \underline{80} & 60 & 5 \\
+fma-50459 & Baby, Please Don't Go & \textbf{79} & \underline{75} & 71 & 56 & 4 \\
+\midrule
+\multicolumn{2}{@{}l}{Mean} & \textbf{83.11} & \underline{74.44} & 74.33 & 57.33 & 5.22 \\
+\bottomrule
+\end{tabular*}
+\endgroup
+\end{table}

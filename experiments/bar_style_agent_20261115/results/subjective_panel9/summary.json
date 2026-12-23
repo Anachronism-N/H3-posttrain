@@ -1,0 +1,42 @@
+{
+  "n_songs": 9,
+  "n_song_method_scores": 36,
+  "methods": {
+    "Harness": {
+      "mean": 83.11,
+      "first": 9,
+      "second": 0
+    },
+    "Self-Refine": {
+      "mean": 74.44,
+      "first": 0,
+      "second": 5
+    },
+    "ReAct": {
+      "mean": 74.33,
+      "first": 0,
+      "second": 4
+    },
+    "Workflow": {
+      "mean": 57.33,
+      "first": 0,
+      "second": 0
+    }
+  },
+  "harness_minus_best_baseline_per_song": {
+    "margins": {
+      "fma-397": 7,
+      "fma-533": 4,
+      "fma-874": 7,
+      "fma-1085": 4,
+      "fma-4151": 7,
+      "fma-6789": 4,
+      "fma-10811": 5,
+      "fma-12099": 5,
+      "fma-50459": 4
+    },
+    "min": 4,
+    "mean": 5.22,
+    "max": 7
+  }
+}

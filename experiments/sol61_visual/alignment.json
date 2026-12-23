@@ -1,0 +1,65 @@
+{
+  "discovery": {
+    "raw_packs": [
+      "0073615bc2916dfc2963c42f882efbce361ce9920a3fe54b6930571cfc284924.tar",
+      "22c61d35b7efdd66eed54320a42ace44c3f487253b167084eae4df9e7b9ade14.tar",
+      "4d02b4026f009477ca85379bcc2f223e31430243c9c8ce629adf08ba4f169f81.tar",
+      "840c586ddfd836cccbdd1db82ac8ffd814e6d1037ba286e02e2ca6dcb53ee9c5.tar",
+      "b07ae549e0ec72fd0742393170c5a885b04b60ae2772394dfe12541628545ef1.tar",
+      "d6a4aa2e07c62e22f193e211f41d14107687b58d180f37314986a8f38becd932.tar"
+    ],
+    "report": {
+      "selected": 300,
+      "aligned": 299,
+      "counts": {
+        "missing source or failed gate": 1
+      },
+      "sentences": 1573,
+      "coarse_median_s": 2.16,
+      "support_median_s": 1.0,
+      "shorter_sentences": 1404,
+      "frame_membership": {
+        "1": 16368,
+        "2": 5184,
+        "0": 2630,
+        "3": 37
+      },
+      "duplicate_interval_clips": {
+        "window_s": 274,
+        "support_s": 0
+      }
+    }
+  },
+  "replication": {
+    "raw_packs": [
+      "098e8ba1bc2ea221aaf14e529b7d2b97d730bea4aae28e99a017d3b0bdabec25.tar",
+      "0afce8aa6fb44b6453112bfe1000eda514faf4008b46b72feb27a165b41f0884.tar",
+      "2ed5925163737a65e1bb09554ef0c68d5c6446f4e792cf3d4c85603bfa29c82c.tar",
+      "5acabc149c41b48ec09539557fd97f75354df6d67f645ba1174328f9d7953e01.tar",
+      "92dd97d89fef4eb45b450dae14153cf9eda5c1381445e9b38ecbde1cbe56d085.tar",
+      "bbed9b7722bb5103fbc93d4a2b3568e0664fa48f11d01946144dc24622eed1f6.tar",
+      "df4ca318a28a814713a9627ca94a586b0cec1fcd5e89a3f3f4faf0c23630679f.tar"
+    ],
+    "report": {
+      "selected": 342,
+      "aligned": 340,
+      "counts": {
+        "missing source or failed gate": 2
+      },
+      "sentences": 1772,
+      "coarse_median_s": 2.16,
+      "support_median_s": 1.0,
+      "shorter_sentences": 1605,
+      "frame_membership": {
+        "1": 18553,
+        "2": 5809,
+        "3": 38,
+        "0": 3140
+      },
+      "duplicate_interval_clips": {
+        "window_s": 319,
+        "support_s": 0
+      }
+    }
+  }
+}

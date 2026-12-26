@@ -184,7 +184,8 @@ def release(row,folder,frames,result,ms,notes,details,hints,xy,phase):
     from .model import NAME
     focus=probe(frames,folder,xy,hints)
     save(folder/'focus.json',focus)
-    guarded=phase in ('check32','translate32')
+    evidence=phase in ('check34','translate34')
+    guarded=evidence or phase in ('check32','translate32')
     micro=stills(frames,folder,xy,hints,guarded=True) if guarded else stills(frames,folder,xy,hints)
     save(folder/'stills.json',micro)
     focus+=micro
@@ -219,11 +220,16 @@ def release(row,folder,frames,result,ms,notes,details,hints,xy,phase):
         clean,log=phase_check(clean,xy,result,raw,json.loads((folder/'polished.json').read_text()),
                               json.loads((folder/'flow.json').read_text()),micro)
         save(folder/'phases.json',log)
+    if evidence:
+        from . import evidence_guard
+        save(folder/'proposal32.json',clean)
+        clean=evidence_guard.check(folder,frames,clean,xy,result,raw)
     save(folder/'limited.json',clean)
-    if phase in ('translate','translate32'):
+    if phase in ('translate','translate32','translate34'):
         save(folder/'zh.json',translate(folder,clean))
     for e in clean:
         e['flags']=flags(e["text"])+foot_review_flags(e,notes)
+        e['flags'].extend(e.get('evidence_review',[]))
         if e.get('needs_review'):e['flags'].append('grounding review')
         if e.get('audit_missing'):e['flags'].append('visual correction unverified')
         if e.get('unresolved'):e['flags'].append('manual review')
@@ -232,4 +238,5 @@ def release(row,folder,frames,result,ms,notes,details,hints,xy,phase):
         if any(focus[i]['fact']=='unavailable' for i in e['checks']):
             e['flags'].append('optional check unavailable')
     return dict(id=row['id'],split=row['split'],fps=16,model=NAME,video_sha256=row['video_sha256'],
-                pose_sha256=row['pose_sha256'],caption=' '.join(e['text'] for e in clean),events=clean)
+                pose_sha256=row['pose_sha256'],caption=' '.join(e['text'] for e in clean if e.get('include_in_caption',True)),events=clean,
+                **({'pe':'3.4'} if evidence else {}))

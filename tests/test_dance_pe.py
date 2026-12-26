@@ -81,3 +81,13 @@ class ScopeTests(unittest.TestCase):
     def test_flat_claim(self):
         from dance_pe.limits import risks
         self.assertTrue(risks('Hold both feet flat.',np.zeros((81,134,2)),0,1))
+
+    def test_foot_review(self):
+        from dance_pe.limits import foot_review_flags
+        obs=[dict(f=[9,10],text='The screen-right foot lifts to the side.')]
+        e=dict(f=[9,12],text='Lift the screen-left foot. Lift it again and release it.')
+        self.assertEqual(len(foot_review_flags(e,obs)),2)
+        self.assertFalse(foot_review_flags(dict(e,f=[11,20]),obs))
+        self.assertFalse(foot_review_flags(dict(e,text='Raise the screen-right foot.'),obs))
+        self.assertFalse(foot_review_flags(dict(e,text='Raise the screen-left hand.'),obs))
+        self.assertFalse(foot_review_flags(dict(e,text='Raise the arm and lift the rear heel.'),[]))

@@ -153,3 +153,31 @@ Do not mention the camera, frames or clothing. Return {{"text":"..."}}."""
             continue
         e.update(text=t,reason='residual uncertainty',unresolved=False,limited=True)
     return events
+
+
+def foot_review_flags(event, notes):
+    """Surface contradictory lift descriptions without treating any view as ground truth."""
+    a,b=event['f']
+    t=event['text'].lower()
+    if not re.search(r'\b(?:foot|heel|toes?|feet)\b',t):
+        return []
+    out=[]
+    if b-a<5 and (re.search(r'\b(?:twice|repeatedly|another|repeat\w*)\b',t)
+                  or len(re.findall(r'\b(?:lift|raise) (?:the )?(?:screen-(?:left|right) |one |rear )?(?:foot|heel|toes?|it)\b',t))>=2):
+        out.append('verify rapid foot repetitions')
+    def sides(text):
+        s=text.lower()
+        up=r'(?:lift|rais|ris|elevat)\w*'
+        limb=r'screen-(left|right) (?:foot|heel|toes?)\b'
+        return set(re.findall(up+r' (?:the )?'+limb,s)+
+                   re.findall(limb+r' (?:is |was )?'+up,s))
+    final=sides(t)
+    if len(final)==1:
+        for r in notes:
+            if r['f'][0]>b or r['f'][1]<a:
+                continue
+            seen=sides(r['text'])
+            if len(seen)==1 and seen!=final:
+                out.append('verify foot side against independent view')
+                break
+    return out

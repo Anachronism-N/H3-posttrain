@@ -38,13 +38,13 @@ details{margin:10px 0 0}summary{cursor:pointer;font-weight:500}details p{padding
 <div class="nav"><button id="minus">−1 帧</button><button id="plus">+1 帧</button><select id="speed" aria-label="速度"><option value=".25">¼ ×</option><option value=".5" selected>½ ×</option><option value="1">1 ×</option></select><button id="whole">整段</button><span id="clock"></span></div>
 <input id="seek" aria-label="定位" type="range" min="0" max="80" value="0"><div id="current"></div><div id="meta"></div>
 </aside><div>
-<section><div class="title"><h2 id="label">选择视频</h2><div class="flex"><button id="issue">下一处待核</button><button id="edit">下一处文字提议</button><button id="copy">复制终稿</button></div></div>
+<section><div class="title"><h2 id="label">选择视频</h2><div class="flex"><button id="issue">下一处待核</button><button id="fine">手指细节</button><button id="edit">下一处文字提议</button><button id="copy">复制终稿</button></div></div>
 <div class="axis"><span>0 s</span><span>1 s</span><span>2 s</span><span>3 s</span><span>4 s</span><span>5 s</span></div>
 <div id="timeline"></div><div class="hint">点色条或英文条目循环播放。<span class="dot">橙色</span>表示有待核对的属性。轨迹与盲看条上下排列，允许动作同时发生。</div>
 <div class="note" id="note"></div><details><summary>展开完整英文编舞</summary><p id="full"></p></details></section>
 <div class="columns" id="lists"></div>
 <section id="active"><h2>同一时段的依据</h2><div class="hint">MotionScript 原始记录使用姿态估计的人体左右，终稿使用画面左右。以下按时间重叠列出，仍需结合视频核实。</div>
-<div class="hint" id="zoom"></div>
+<div class="hint" id="zoom"></div><div class="note" id="detail"></div>
 <div class="columns"><div><h3>MotionScript 4.2</h3><div class="list" id="raw"></div></div><div><h3>视觉盲看</h3><div class="list" id="obs"></div></div></div>
 <details open><summary>视觉复核稿 → 英文终稿</summary><p id="compare"></p><div class="note" id="veto"></div></details></section>
 </div></div></main>
@@ -53,6 +53,7 @@ details{margin:10px 0 0}summary{cursor:pointer;font-weight:500}details p{padding
 const $=id=>document.getElementById(id),video=$('v'),all=inventory.clips,summary=inventory.summary
 let list=all,chosen=null,clip=null,loop=null,selected=null,frame=-1,initial=0
 $('status').textContent='已完成 '+summary.complete.toLocaleString()+' / '+summary.total.toLocaleString()+' 条　·　'+(summary.counts.events||0).toLocaleString()+' 个英文动作段　·　更新于 '+new Date(summary.utc).toLocaleString()
+$('filter').add(new Option('手指细节需核对','finger'))
 $('filter').add(new Option('有被拦截的润色','veto'))
 $('filter').add(new Option('有采纳的润色','edits'))
 function make(tag,cls,txt){let e=document.createElement(tag);e.className=cls||'';if(txt!==undefined)e.textContent=txt;return e}
@@ -62,7 +63,7 @@ function play(e){loop=e.f;seek(loop[0]);setSpeed();video.play().catch(()=>{})}
 function full(){loop=null;seek(0);setSpeed();video.play().catch(()=>{})}
 function fill(){
  let term=$('query').value.trim().replace(/^#/,'').toLowerCase(),k=$('filter').value
- list=all.filter(r=>(!term||r.id.toLowerCase().includes(term)||String(r.case)===term)&&(k==='all'||k===r.split||k==='old'&&r.baseline||k==='new'&&!r.baseline||k==='veto'&&r.vetoed||k==='edits'&&r.edits||r.conditions.includes(k)))
+ list=all.filter(r=>(!term||r.id.toLowerCase().includes(term)||String(r.case)===term)&&(k==='all'||k===r.split||k==='old'&&r.baseline||k==='new'&&!r.baseline||k==='finger'&&r.finger_checks||k==='veto'&&r.vetoed||k==='edits'&&r.edits||r.conditions.includes(k)))
  $('pick').replaceChildren(...list.map((r,i)=>new Option('#'+r.case+'　'+r.id+'　'+r.events+' 段',i)))
  $('count').textContent=list.length?'':'没有匹配的视频'
  for(let id of ['prev','next','pick'])$(id).disabled=!list.length
@@ -104,6 +105,7 @@ window.showClip=d=>{
  if(d.meta.id!==chosen.id)return
  clip=d;frame=-1;selected=null
  $('label').textContent='#'+d.meta.case+'　'+d.meta.id+' · '+d.meta.split
+ $('fine').disabled=!d.meta.finger_checks
  $('edit').disabled=!d.proposals?.length
  $('issue').disabled=!d.meta.flagged
  $('meta').textContent=d.meta.events+' 段 · '+d.ms.length+' 条姿态记录 · '+d.watch.length+' 条视觉观察'
@@ -143,6 +145,11 @@ function tick(){
  $('compare').textContent=clip.review[j].text===e.text?'正文与视觉复核稿一致。':clip.review[j].text+' → '+e.text
  let veto=clip.language?.vetoed.includes(j)&&clip.proposals?.find(x=>x.index===j)
  $('veto').textContent=veto?'未采纳的模型提议（原动作保留）　'+veto.text:''
+ const detail=$('detail');detail.replaceChildren()
+ for(const c of clip.attributes?.[j]||[]){
+  detail.append(make('strong','',c.phrase+(c.also_named_in_watch?' · 盲看也有记录':' · 复核稿中出现的具体指法')))
+  for(const q of c.caveats)detail.append(make('div','',(q.stage==='watch'?'盲看':'视觉复核')+'　'+q.note))
+ }
  $('zoom').textContent=e.checks.length&&clip.focus?'本段附加手部局部图来自 '+e.checks.map(k=>'F'+clip.focus[k].f[0]).join('、'):'本段使用全身画面'
 }
 function nextEvent(test){
@@ -152,6 +159,7 @@ function nextEvent(test){
  if(e){loop=null;video.pause();seek(e.f[0]);history.replaceState(null,'','#'+clip.meta.case+'-'+e.f[0])}
 }
 $('issue').onclick=()=>nextEvent(e=>e.needs_review)
+$('fine').onclick=()=>nextEvent((e,k)=>clip.attributes?.[k]?.length)
 $('edit').onclick=()=>nextEvent((e,k)=>clip.proposals?.some(c=>c.index===k))
 video.onended=()=>{if(loop){seek(loop[0]);video.play().catch(()=>{})}}
 $('pick').onchange=()=>show($('pick').selectedIndex);$('prev').onclick=()=>show($('pick').selectedIndex-1);$('next').onclick=()=>show($('pick').selectedIndex+1)

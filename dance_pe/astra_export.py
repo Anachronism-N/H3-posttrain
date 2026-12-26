@@ -15,7 +15,7 @@ from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 
-from . import astra, detail_guard
+from . import astra, astra_attributes, detail_guard
 from . import astra_client as api
 from .model import encode, save
 
@@ -179,6 +179,7 @@ def publish(root, out, baseline=None, freeze=False):
     risks = Counter()
     durations = []
     allrows = []
+    attributes = []
     for p in sorted((out / "data").glob("*/final.json")):
         uid = p.parent.name
         seq, split, sha = byid[uid]
@@ -189,6 +190,27 @@ def publish(root, out, baseline=None, freeze=False):
         if old_events and old[uid]["video_sha256"] != sha:
             raise ValueError("Control media differs")
         ev = r["events"]
+        checks_by_index = {}
+        for j, event in enumerate(ev):
+            details = astra_attributes.check(event, watch)
+            if not details:
+                continue
+            checks_by_index[j] = details
+            attributes.append(
+                {
+                    "id": uid,
+                    "case": n,
+                    "split": split,
+                    "event_index": j,
+                    "f": event["f"],
+                    "claims": details,
+                }
+            )
+        count["finger_checks"] += len(checks_by_index)
+        count["finger_checks_new"] += sum(
+            any(not c["also_named_in_watch"] for c in issues)
+            for issues in checks_by_index.values()
+        )
         counts = len(ev)
         flagged = sum(bool(e["flags"]) for e in ev)
         count["events"] += counts
@@ -225,6 +247,7 @@ def publish(root, out, baseline=None, freeze=False):
             "conditions": r["conditions"],
             "vetoed": len(lang["vetoed"]),
             "edits": len(lang["accepted"]),
+            "finger_checks": len(checks_by_index),
         }
         items.append(info)
         page = out / "pages" / (uid + ".js")
@@ -239,6 +262,7 @@ def publish(root, out, baseline=None, freeze=False):
                 "old": old_events,
                 "language": lang,
                 "proposals": proposals,
+                "attributes": checks_by_index,
                 "focus": checks,
                 "caption": r["caption"],
                 "same_rgb_across_splits": sha in mixed,
@@ -254,6 +278,9 @@ def publish(root, out, baseline=None, freeze=False):
         with atomic(out / (filename + ".jsonl")) as f:
             for r in sorted(arr, key=lambda r: r["case"]):
                 f.write(encode(r) + "\n")
+    with atomic(out / "attribute_review.jsonl") as f:
+        for row in sorted(attributes, key=lambda x: (x["case"], x["event_index"])):
+            f.write(encode(row) + "\n")
     received = Counter()
     usage = Counter()
     for p in (out / "data").glob("*/calls/*.json"):

@@ -101,6 +101,40 @@ class Budget(unittest.TestCase):
                 self.assertRaises(api.StopBatch, b.refresh, True)
 
 
+class StreamTimeout(unittest.TestCase):
+    def test_initial_wait_and_liveness(self):
+        self.assertEqual(api.read_deadline(20, 1200, 20, True), 620)
+        self.assertEqual(api.read_deadline(20, 1200, 590, True), 770)
+        self.assertEqual(api.read_deadline(20, 1200, 1180, True), 1220)
+        self.assertEqual(api.read_deadline(20, 1200, 20, False), 230)
+        self.assertEqual(api.read_deadline(20, 30, 31, True), 50)
+
+    def test_progress_is_data_free(self):
+        import queue
+
+        c = api.Client.__new__(api.Client)
+        c.progress_at = 0
+        c.messages = queue.Queue()
+        c.proc = Mock()
+        c.proc.stdout = [
+            json.dumps(
+                {
+                    "method": "item/agentMessage/delta",
+                    "params": {"threadId": "clip", "delta": "not kept"},
+                }
+            )
+            for _ in range(4)
+        ]
+        with patch.object(api.time, "monotonic", side_effect=[50, 51, 60, 61]):
+            c._drain()
+        for _ in range(2):
+            self.assertEqual(
+                c.messages.get_nowait(),
+                {"method": "motion/progress", "params": {"threadId": "clip"}},
+            )
+        self.assertIsNone(c.messages.get_nowait())
+
+
 class Evidence(unittest.TestCase):
     def test_english_only_and_inclusive_boundaries(self):
         def seq(indices):

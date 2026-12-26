@@ -123,7 +123,13 @@ class Budget:
             self.stopped.wait(1)
         ts = time.time()
         try:
-            packet = client.infer(prompt, images, schema, timeout=540)
+            # No long tail after the requested wall-clock deadline.
+            packet = client.infer(
+                prompt,
+                images,
+                schema,
+                timeout=min(1200 if images else 360, self.until + 20 - ts),
+            )
             log(
                 self.out / "requests.jsonl",
                 status="ok",
@@ -132,6 +138,7 @@ class Budget:
                 usage=packet["usage"],
                 model=packet["model"],
                 effort=packet["effort"],
+                streamed=client.has_progress,
             )
             return packet
         except Exception as exc:
@@ -140,6 +147,7 @@ class Budget:
                 status=type(exc).__name__,
                 images=len(images),
                 elapsed=round(time.time() - ts, 2),
+                streamed=client.has_progress,
             )
             raise
         finally:

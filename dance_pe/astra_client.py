@@ -14,6 +14,7 @@ import subprocess
 import tempfile
 import threading
 import time
+from contextlib import suppress
 from pathlib import Path
 
 from .model import encode, save
@@ -33,6 +34,12 @@ class StopBatch(Exception):
 
 class ServiceError(Exception):
     pass
+
+
+def read_deadline(start, total, last_progress, visual):
+    """Give live streams time to finish while bounding a stalled request."""
+    initial = 600 if visual else 210
+    return min(start + total, max(start + initial, last_progress + 180))
 
 
 def weekly(snapshot):
@@ -79,6 +86,8 @@ class Client:
         self.temp = tempfile.TemporaryDirectory(prefix="pe-astra-")
         self.directory = Path(self.temp.name)
         self.n = 0
+        self.progress_at = 0.0
+        self.has_progress = False
         self.messages = queue.Queue()
         self.proc = subprocess.Popen(
             ["codex", "app-server", "--listen", "stdio://"],
@@ -115,6 +124,14 @@ class Client:
                     continue
                 item = json.loads(line)
                 if item.get("method", "").endswith("/delta"):
+                    # Keep a timestamp only, without collecting streamed response data.
+                    now = time.monotonic()
+                    tid = item.get("params", {}).get("threadId")
+                    if tid and now - self.progress_at >= 5:
+                        self.progress_at = now
+                        self.messages.put(
+                            {"method": "motion/progress", "params": {"threadId": tid}}
+                        )
                     continue
                 self.messages.put(item)
         finally:
@@ -159,6 +176,8 @@ class Client:
 
     def infer(self, prompt, jpegs, schema, timeout=360):
         start = time.monotonic()
+        self.has_progress = False
+        last_progress = start
         r = self.rpc(
             "thread/start",
             {
@@ -223,10 +242,17 @@ class Client:
             text = None
             usage = {}
             while True:
-                item = self._read(start + timeout)
+                deadline = read_deadline(start, timeout, last_progress, bool(jpegs))
+                if time.monotonic() >= deadline:
+                    raise ServiceError("Codex response timeout")
+                item = self._read(deadline)
                 key = item.get("method", "")
                 p = item.get("params", {})
                 if p.get("threadId") != tid:
+                    continue
+                if key == "motion/progress":
+                    self.has_progress = True
+                    last_progress = time.monotonic()
                     continue
                 if key == "model/rerouted":
                     raise StopBatch("Provider rerouted model")
@@ -258,7 +284,9 @@ class Client:
         finally:
             for p in files:
                 p.unlink(missing_ok=True)
-            self.rpc("thread/unsubscribe", {"threadId": tid})
+            # A failed clean-up must not turn a complete annotation into a second billable attempt.
+            with suppress(ServiceError, OSError):
+                self.rpc("thread/unsubscribe", {"threadId": tid})
 
     def close(self):
         if self.proc.poll() is None:

@@ -30,6 +30,16 @@ class AttributeChecks(unittest.TestCase):
         self.assertFalse(issues[0]["also_named_in_watch"])
         self.assertEqual(original, self.event)
 
+    def test_count_survives_adjective(self):
+        self.notes[0]["text"] = "Pause with two separated fingertips upright."
+        self.assertTrue(
+            attributes.check(self.event, self.notes)[0]["also_named_in_watch"]
+        )
+        self.notes[0]["text"] = "Pause with three raised fingertips."
+        self.assertFalse(
+            attributes.check(self.event, self.notes)[0]["also_named_in_watch"]
+        )
+
     def test_no_cross_body_or_out_of_time_transfer(self):
         for reason in [
             "The hem obscures the shoe.",

@@ -6,9 +6,11 @@ a caveat is a reason to look at the pixels again, never a factual verdict.
 
 import re
 
+MODIFIER = r"(?:separated|extended|raised|splayed|visible|outstretched|upright|spread)"
 CLAIM = re.compile(
     r"\b(?:thumbs?|pink(?:y|ies)|(?:index|middle|ring|little|first|one|two|three|four|five)"
-    r"(?:\s+and\s+(?:index|middle|ring|little))?[- ]finger(?:tip)?s?)\b",
+    r"(?:\s+and\s+(?:index|middle|ring|little))?"
+    rf"(?:[- ]{MODIFIER}){{0,2}}[- ]finger(?:tip)?s?)\b",
     re.IGNORECASE,
 )
 HAND = re.compile(
@@ -35,7 +37,8 @@ def opposite(text, other):
 
 
 def key(value):
-    return re.sub(r"[- ]+", " ", value.lower()).removesuffix("s")
+    text = re.sub(rf"\b{MODIFIER}\b", "", value.lower())
+    return re.sub(r"[- ]+", " ", text).removesuffix("s")
 
 
 def check(event, watch):

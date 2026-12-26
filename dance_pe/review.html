@@ -1,0 +1,93 @@
+<!doctype html><html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>舞蹈编舞 · 逐帧校对</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f5f4;color:#173338;font:14px/1.5 system-ui,sans-serif}
+main{max-width:1660px;margin:auto;padding:20px 3vw}h1{margin:0;font-size:24px;letter-spacing:-.02em}
+header,.bar,.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}header{justify-content:space-between;margin-bottom:14px}
+button,select,input{font:inherit;accent-color:#008776}button,select{cursor:pointer;border:1px solid #cedad8;background:white;border-radius:8px;padding:7px 12px;color:inherit}button:hover{border-color:#008776}
+button.sel{background:#0a665b;color:white;border-color:#0a665b}small,.sub{color:#627779}small{font-weight:600}#cases{margin:8px 0 18px}
+.layout{display:grid;grid-template-columns:minmax(270px,25%) minmax(0,1fr);gap:16px;align-items:start}
+aside{position:sticky;top:12px;background:#102f35;border-radius:15px;padding:12px;color:white}
+video{width:100%;max-height:55vh;display:block;background:#071e21;border-radius:10px;object-fit:contain}
+aside button,aside select{background:#20434a;border:1px solid #426169;padding:6px 10px}aside option{color:#fff}
+aside input{width:100%;margin:14px auto}aside .bar{justify-content:space-between}
+aside p{font-size:15px}#translation{color:#badad3}#now{font-variant-numeric:tabular-nums}
+.card,article{border:1px solid #dbe3e0;background:white;border-radius:13px;overflow:hidden}
+.card{padding:14px 16px;margin-bottom:12px}.row{justify-content:space-between}h3{font-size:16px;margin:0}
+#lanes{position:relative;margin:12px 0 4px 76px}.lane{height:24px;position:relative;background:#eef2f2;border-radius:3px;margin:5px 0}
+.lane b{position:absolute;left:-76px;line-height:24px;font-size:12px}.lane i{position:absolute;top:1px;height:22px;border-right:1px solid white;cursor:pointer;border-radius:2px}
+.lane i:hover{filter:brightness(.78)}#tick{position:absolute;top:0;bottom:0;border-left:2px solid #16383d;pointer-events:none}
+.axis{display:flex;justify-content:space-between;color:#648183;font-size:12px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+article h3{padding:12px;border-top:4px solid var(--c);border-bottom:1px solid #eee}
+.list{overflow:auto;max-height:53vh;scrollbar-width:thin}
+.entry{display:block;border:none;border-radius:0;text-align:left;width:100%;padding:11px 12px;font-size:15px;line-height:1.47;border-bottom:1px solid #edf0ef}
+.entry.active,.entry:hover{background:color-mix(in srgb,var(--c),white 84%);box-shadow:inset 3px 0 var(--c)}
+.entry span{display:block;margin-top:5px;color:#4a706b;font-size:13px}.entry small{display:block;font-size:12px;margin-bottom:4px}
+strong{color:#096858}#evidence{margin-top:12px}#evidence p{margin:5px 0}.badge{color:#965416;font-size:12px}
+details{margin:10px 0}summary{cursor:pointer;font-weight:600}#full{font:16px/1.75 system-ui}
+@media(max-width:950px){main{padding:12px}.layout{grid-template-columns:1fr}aside{position:static}video{height:45vh}.grid{grid-template-columns:1fr}.list{max-height:30vh}.entry{font-size:14px}}
+</style>
+<main><header><div><small>QWEN 3.8 FLASH　/　16 FPS</small><h1>编舞逐帧校对</h1></div>
+<div class="bar"><label><input id="zh" type="checkbox" checked> 中文辅助</label>
+<label><input id="follow" type="checkbox" checked> 跟随播放</label>
+<select id="left"><option value="ms">MotionScript</option><option value="watch">全身盲看</option><option value="detail">局部盲看</option><option value="old">上版终稿</option></select>
+<select id="middle"><option value="review">视觉复核</option><option value="draft">视觉初稿</option><option value="polished">逐句润色</option></select></div></header>
+<div id="cases" class="bar"></div>
+<div class="layout"><aside><video id="video" muted playsinline controls></video>
+<input id="slider" type="range" min="0" max="80" value="0">
+<div class="bar"><button id="minus">−1 帧</button><button id="plus">+1 帧</button>
+<select id="rate"><option value=".25">¼ ×</option><option value=".5" selected>½ ×</option><option value="1">1 ×</option></select>
+<button id="all">整段</button><span id="now"></span></div>
+<p id="cue"></p><div id="translation"></div></aside>
+<div><div class="card"><div class="row"><h3 id="name"></h3><span id="stat" class="sub"></span></div><div id="lanes"></div>
+<small>点击任一色块或句子循环回看。原始事件可并行，三栏按时间重叠联动。帧号从 0 开始，包含两端。</small></div>
+<div class="grid" id="grid"></div><div class="card" id="evidence"></div>
+<div class="card"><div class="row"><h3>英文全文</h3><button id="copy">复制</button></div><p id="full"></p></div>
+</div></div></main>
+<script>
+const D=__DATA__, $=id=>document.getElementById(id),v=$('video'),colors=['#739edc','#987dd3','#2eaa8c'];
+let r,loop=null,last=-1,cols=[],nodes=[];
+function add(tag,box,txt,cls){let n=document.createElement(tag);if(txt!==undefined)n.textContent=txt;if(cls)n.className=cls;box.appendChild(n);return n}
+function at(e,t){return e.f[0]<=t&&e.f[1]>=t}
+function go(t){v.currentTime=(Math.min(80,Math.max(0,t))+.05)/16;sync(true)}
+function play(e){loop=e.f;go(loop[0]);v.play().catch(()=>{})}
+function build(){
+const grid=$('grid'),lanes=$('lanes');grid.replaceChildren();lanes.replaceChildren();nodes=[];
+cols=[$('left').value,$('middle').value,'events'];
+cols.forEach((k,i)=>{
+const title=i===2?'英文终稿':$(i?'middle':'left').selectedOptions[0].text;
+const col=add('article',grid);col.style.setProperty('--c',colors[i]);add('h3',col,title+'　'+r[k].length);
+const list=add('div',col,undefined,'list'),bar=add('div',lanes,undefined,'lane');add('b',bar,['来源','过程','终稿'][i]);
+if(!r[k].length)add('p',list,'   无定时记录，使用可见动作。');
+nodes.push(r[k].map((e,j)=>{
+const b=add('button',list,undefined,'entry');add('small',b,e.f.join('–')+' 帧');add('div',b,e.text);
+if(i===2&&$('zh').checked&&r.zh[j])add('span',b,r.zh[j].text);
+if(e.flags?.length)add('div',b,e.flags.join(' · '),'badge');
+const x=add('i',bar);x.style.left=e.f[0]*100/81+'%';x.style.width=(e.f[1]-e.f[0]+1)*100/81+'%';x.style.background=colors[i];x.style.opacity=i===0?.67:1;x.title=e.text;x.onclick=b.onclick=()=>play(e);return b}));
+});
+const axis=add('div',lanes,undefined,'axis');for(let i=0;i<6;i++)add('span',axis,i+' s');add('div',lanes).id='tick';sync(true)}
+function sync(force=false){
+let t=Math.min(80,Math.floor(v.currentTime*16));if(!force&&last===t)return;last=t;
+$('tick').style.left=(t+.5)*100/81+'%';$('slider').value=t;$('now').textContent=t+' / 80';
+cols.forEach((k,i)=>{let first=true;r[k].forEach((e,j)=>{let active=at(e,t),b=nodes[i][j];b.classList.toggle('active',active);
+if(active&&first&&$('follow').checked){first=false;let p=b.parentElement;if(b.offsetTop-p.offsetTop<p.scrollTop||b.offsetTop-p.offsetTop+b.offsetHeight>p.scrollTop+p.clientHeight)p.scrollTop=b.offsetTop-p.offsetTop-12}})});
+const j=r.events.findIndex(e=>at(e,t));if(j<0)return;
+const e=r.events[j];$('cue').textContent=e.text;$('translation').textContent=$('zh').checked&&r.zh[j]?r.zh[j].text:'';
+const box=$('evidence');box.replaceChildren();add('h3',box,'复查依据　'+e.f.join('–')+' 帧');
+const qs=e.checks.map(i=>r.focus[i]);qs.forEach(q=>add('p',box,q.f.join('–')+' · '+q.fact));
+if(!qs.length)add('p',box,'本段无额外定点复查。','sub');
+add('small',box,'以上是模型观察，可能与原片不符。时间重叠的 MotionScript 事件 '+e.motion.length+' 条，不代表逐项证实。')}
+function select(i){r=D[i];loop=null;v.pause();v.src='media/'+r.id+'.mp4';v.playbackRate=+$('rate').value;
+$('name').textContent=r.label+'　'+r.id;$('stat').textContent=r.events.length+' 个动作区间 · '+r.caption.split(/\s+/).length+' 词';
+$('full').textContent=r.caption;Array.from($('cases').children).forEach((b,j)=>b.classList.toggle('sel',i===j));build()}
+D.forEach((r,i)=>add('button',$('cases'),r.label).onclick=()=>select(i));
+for(const id of ['left','middle','zh','follow'])$(id).onchange=build;
+$('slider').oninput=e=>{v.pause();loop=null;go(+e.target.value)};
+$('all').onclick=()=>{loop=null;go(0);v.play()};$('rate').onchange=()=>v.playbackRate=+$('rate').value;
+for(let sign of [-1,1])$(sign===1?'plus':'minus').onclick=()=>{v.pause();loop=null;go(last+sign)};
+v.onended=()=>{if(loop){go(loop[0]);v.play()}};
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(r.caption);$('copy').textContent='已复制'}catch{$('copy').textContent='请选中全文复制'}};
+function tick(){if(loop&&!v.paused&&v.currentTime>=(loop[1]+1)/16)go(loop[0]);sync();requestAnimationFrame(tick)}
+select(0);tick();
+</script></html>

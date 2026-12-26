@@ -1,0 +1,83 @@
+import io
+import tempfile
+from pathlib import Path
+import tarfile
+import unittest
+from unittest.mock import patch
+import numpy as np
+from dance_pe import batch,editor,motion,pipeline,probes,vision
+
+
+class DancePE(unittest.TestCase):
+    def test_timing(self):
+        valid=[dict(f=[0,4],text='Raise both arms.'),dict(f=[5,8],text='Open both arms.')]
+        self.assertEqual(pipeline.sequence({'events':valid},0,8),valid)
+        for k in [4,6,9]:
+            with self.assertRaises(ValueError):
+                pipeline.sequence({'events':[valid[0],dict(f=[k,8],text='Open both arms.')]},0,8)
+        with self.assertRaises(ValueError):
+            editor.read_lines({'lines':[[1,'Rise.'],[0,'Stop.']]},2)
+        with self.assertRaises(ValueError):
+            vision.sentence('[10-15 x0001] Move.')
+
+    def test_motion(self):
+        e=dict(event_id='e1',kind='vertical',direction=-1,support={'signal':'left_wrist_relative_shoulder_vertical'})
+        x=dict(kind='leg_lift',track='leg_A',event_id='x1',first=0,last=5,text='')
+        row=dict(fps=16,frame_count=81,source_meta={'e1':dict(first=0,last=6,flags=['weak_joint'])},
+                 events=[e],extra=[x])
+        data=motion.english(row)
+        self.assertIn('right knee',data[0]['text'])
+        self.assertIn('left wrist rises',data[1]['text'])
+        self.assertEqual(data[1]['flags'],['weak_joint'])
+        self.assertEqual(motion.english(dict(row,events=[],extra=[])),[])
+
+    def test_safety(self):
+        for t in ['Shift weight.', 'Make the fingers touch.', 'Turn both palms facing up.', 'Clasp the hands.']:
+            self.assertTrue(editor.flags(t))
+        self.assertFalse(editor.flags('Bring the hand in front of the chest.'))
+        with self.assertRaises(ValueError):
+            batch.check_uid('../test')
+
+    def test_pose_archive(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            with tarfile.open(root/'pose_01.tar','w') as tar:
+                m=tarfile.TarInfo('abc/pose.npz')
+                m.size=3
+                tar.addfile(m,io.BytesIO(b'abc'))
+            self.assertEqual(batch.pose_bytes(root,dict(id='abc',pose_archive='pose_01.tar')),b'abc')
+
+    def test_retry_without_bad_input(self):
+        xy=np.zeros((81,134,2))
+        old=[dict(f=[5,8],text='Raise both hands.')]
+        with patch.object(probes,'view',return_value=[]),patch.object(probes,'ask',return_value='Turn away.') as call:
+            r=probes.reobserve([],Path('.'),xy,[dict(region='body',f=[4,7])],old,[])
+        self.assertNotIn('Raise both hands',call.call_args.args[2])
+        self.assertEqual(r[0]['f'],old[0]['f'])
+        self.assertEqual(r[0]['reason'],'wrist ambiguity')
+
+    def test_no_cross_clip_motion(self):
+        self.assertEqual(list(motion.runs(np.array([True,True]+[False]*77+[True,True]))),[(0,1),(79,80)])
+        self.assertFalse(editor.overlaps({'f':[0,4]},{'f':[5,7]}))
+
+
+
+
+class ScopeTests(unittest.TestCase):
+    def test_cropped_waist(self):
+        from dance_pe.limits import risks
+        xy=np.zeros((81,134,2))
+        xy[:,[10,13]]=np.nan
+        self.assertTrue(risks('Lower the hands to waist height.',xy,1,5))
+        self.assertFalse(risks('Lower the hands.',xy,1,5))
+
+    def test_optional_block(self):
+        from dance_pe.model import InspectionError
+        h=[dict(f=[6,8],region='feet',signal='test')]
+        with patch.object(probes,'view',return_value=[]),patch.object(probes,'ask',side_effect=InspectionError()):
+            r=probes.probe([],Path('.'),np.ones((81,134,2)),h)
+        self.assertEqual(r[0]['fact'],'unavailable')
+
+    def test_flat_claim(self):
+        from dance_pe.limits import risks
+        self.assertTrue(risks('Hold both feet flat.',np.zeros((81,134,2)),0,1))

@@ -194,15 +194,23 @@ def release(row,folder,frames,result,ms,notes,details,hints,xy,phase):
     clean=patch(folder,clean,result,micro)
     save(folder/'repaired.json',clean)
     clean=reobserve(frames,folder,xy,hints,clean,micro)
-    from .limits import limit,last_pass,recover,foot_review_flags
+    from .limits import limit,last_pass,foot_review_flags
     save(folder/'prelimit.json',clean)
-    clean=last_pass(folder,limit(folder,clean,xy),xy)
-    clean=recover(folder,clean,frames)
+    from .fidelity import prepare,verify,finish_checks,motion_checks
+    raw=json.loads((folder/'english.json').read_text())
+    pre=[e.copy() for e in clean]
+    clean=last_pass(folder,limit(folder,[e.copy()for e in clean],xy),xy)
+    clean=prepare(folder,clean,raw,result,pre)
+    save(folder/'base.json',clean)
+    clean=verify(folder,frames,xy,clean,result)
+    clean=finish_checks(folder,clean,raw,result,xy)
+    clean=motion_checks(folder,frames,xy,clean)
     save(folder/'limited.json',clean)
     if phase=='translate':
         save(folder/'zh.json',translate(folder,clean))
     for e in clean:
         e['flags']=flags(e["text"])+foot_review_flags(e,notes)
+        if e.get('audit_missing'):e['flags'].append('visual correction unverified')
         if e.get('unresolved'):e['flags'].append('manual review')
         for field,items in [('motion',ms),('blind',notes),('crops',details),('checks',focus)]:
             e[field]=[r.get('id',i) for i,r in enumerate(items) if overlaps(e,r)]

@@ -76,21 +76,11 @@ def polish(folder,events,focus,hints):
     prompt=RULES+encode(dict(draft=rows,closeups=evidence))
     lines=ask(folder,'english',prompt,validate=lambda r:read_lines(r,len(events)))
     save(folder/'english.json',lines)
-    for j in range(3):
-        issues=[i for i,t in enumerate(lines) if guard(t)]
-        if not issues:break
-        data=[[k,lines[i],guard(lines[i])] for k,i in enumerate(issues)]
-        q="""Rewrite each flagged phrase in the given instruction. Remove the flagged inference and retain every other action.
-FORBIDDEN words: clasp, clasped, press, pressing, touch, touching, contact, grip, weight, interlock,
-supporting, balance, resting over. Do not assign depth order. Use 'cross the wrists' without saying
-which is in front. Describe fingers drawing close or overlapping rather than touching or meeting.
-Use 'bring both hands behind the back' instead of claiming a clasp. Keep the hand shape.
-Use only screen-left or screen-right for limb side. Omit palm facing, physical contact, weight,
-pressure and depth ordering between limbs. Retain shape, directions of fingers, position, separation,
-wrist crosses, overlapping fingertips, foot tilts and knee bends. Use active imperatives in English.
-No explanations. Return {"lines":[[0,"..."]]} with sequential IDs. """+encode(data)
-        fix=ask(folder,'clean'+str(j),q,validate=lambda r:read_lines(r,len(issues)))
-        for i,t in zip(issues,fix):lines[i]=t
+    from .fidelity import tidy
+    issues=[i for i,t in enumerate(lines) if flags(t)]
+    edits=tidy(folder,[(lines[i],flags(lines[i])) for i in issues],'clean')
+    for i,t in zip(issues,edits):
+        lines[i]=t
     return [dict(f=r['f'],text=t) for r,t in zip(events,lines)]
 
 

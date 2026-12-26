@@ -40,6 +40,8 @@ def refine(src,dest,videos,poses,uid,translate=False,decoder=vision.decode):
     save(folder/'v3.json',clean)
     clean=fidelity.finish_checks(folder,clean,raw,review,xy)
     clean=fidelity.motion_checks(folder,frames,xy,clean)
+    from .grounding import check
+    clean=check(folder,frames,xy,clean,review,raw)
     notes=load('watch')
     changes=[]
     for event,previous in zip(clean,origin['events'],strict=True):
@@ -50,6 +52,7 @@ def refine(src,dest,videos,poses,uid,translate=False,decoder=vision.decode):
         flags.extend(x for x in previous['flags'] if 'unavailable' in x)
         if event.get('unresolved'):flags.append('manual review')
         if event.get('audit_missing'):flags.append('visual correction unverified')
+        if event.get('needs_review'):flags.append('grounding review')
         event['flags']=flags
         if event['text']!=previous['text']:
             changes.append(dict(f=event['f'],old=previous['text'],new=event['text']))

@@ -1,0 +1,166 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>舞蹈编舞复核 · PE 3.2A</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f5f4;color:#173335;font:15px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}
+main{max-width:1480px;margin:auto;padding:20px 28px}header,.tools,.flex,.cols,.nav{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+header{justify-content:space-between}h1,h2,h3,p{margin:0}h1{font-size:25px;letter-spacing:.4px}h2{font-size:17px}h3{font-size:14px}small,.hint{color:#697e80;font-size:13px}
+button,input,select,a{background:white;border:1px solid #c9d7d3;border-radius:7px;color:inherit;padding:7px 10px;font:inherit;cursor:pointer;text-decoration:none;max-width:100%}
+button:hover,a:hover{border-color:#087964;background:#e1f5f0;color:#054c43}button:disabled{opacity:.42}
+a,button{white-space:nowrap}.tools{margin:16px 0}input{width:155px}#pick{min-width:246px}.cols{align-items:flex-start;display:grid;grid-template-columns:minmax(295px,350px) minmax(0,1fr);gap:19px}
+aside{position:sticky;top:10px;overflow:hidden;border-radius:15px;background:#122c32;padding:12px;color:#eef7f6}
+video{display:block;width:100%;height:min(55vh,570px);background:#09191f;border-radius:9px;object-fit:contain}
+aside button,aside select{background:#1e4147;border-color:#4b6970;color:white;padding:6px 9px}
+.nav{margin:10px 0}.nav #clock{margin-left:auto;font-size:14px;font-variant-numeric:tabular-nums}#seek{width:100%;margin:0;accent-color:#63d6bb}
+#current{font-size:15px;line-height:1.52;max-height:21vh;overflow:auto;padding:8px 1px}#meta{font-size:13px;color:#9dd9d2}
+section,.section{border:1px solid #d8e2df;background:white;border-radius:13px;padding:15px;margin-bottom:12px}
+.track{display:grid;grid-template-columns:102px 1fr;align-items:center;gap:4px;margin:6px 0;font-size:13px}.strip{position:relative;height:24px;background:#e4edeb;border-radius:4px;overflow:hidden}.seg{position:absolute;top:1px;border:0;border-radius:2px;padding:0;margin:0;height:22px;box-shadow:inset -1px 0 #fff9;background:#7ea6bc}.seg:nth-child(even){opacity:.75}.strip:after{content:"";pointer-events:none;background:#122d33;width:2px;height:100%;position:absolute;left:var(--playhead);top:0;box-shadow:0 0 0 1px #fff9}
+.seg.act{background:#117a67}.seg.risk{background:#d38c4e}.seg.ev{background:#799ac8}.seg.vis{background:#968bc3}.seg.alt{background:#9fb7bd}
+.axis{display:flex;justify-content:space-between;margin-left:105px;color:#657878;font-size:12px}
+.columns{display:grid;grid-template-columns:1fr 1fr;gap:12px}.columns section{min-width:0;margin:0;padding:12px 12px 10px}
+.card{display:block;text-align:left;width:100%;padding:10px 11px;margin-top:7px;white-space:normal;border:1px solid #e2e8e7;line-height:1.48;font-size:15px;overflow-wrap:anywhere}
+.card.on{background:#e5f6ef;border-color:#24a990}.card small{display:block;margin-bottom:4px;font-variant-numeric:tabular-nums}
+.card em{display:block;font-size:13px;font-style:normal;color:#936027;margin-top:5px}.list{max-height:45vh;overflow-y:auto;scrollbar-gutter:stable}
+#active{margin-top:12px}.title{display:flex;align-items:center;justify-content:space-between;gap:5px}.note{padding:10px 0 2px;color:#785631;font-size:13px}
+details{margin:10px 0 0}summary{cursor:pointer;font-weight:500}details p{padding:11px 0}
+#count{color:#456565;font-variant-numeric:tabular-nums;margin-left:auto}.chip{font-size:12px;border-radius:20px;background:#daf1ed;color:#0c6256;padding:4px 10px;white-space:nowrap}#status{color:#0a6559}.dot{color:#bb7331}
+@media(max-width:930px){main{padding:12px}.cols{grid-template-columns:280px minmax(0,1fr)}.columns{grid-template-columns:1fr}.track{grid-template-columns:92px 1fr}.axis{margin-left:94px}.list{max-height:34vh}}
+@media(max-width:690px){.cols{grid-template-columns:1fr}aside{position:static}video{height:50vh}h1{font-size:21px}.tools{gap:6px}#pick{min-width:0;flex:1}#count{width:100%}}
+</style>
+<main>
+<header><div><div class="flex"><h1>舞蹈编舞复核</h1><span class="chip">PE 3.2A</span></div><div class="hint">GPT-6.3 Astra · High　/　16 fps　/　画面坐标</div></div>
+<div class="flex"><a href="captions.jsonl" download>英文标注</a><a href="summary.json">运行统计</a><a href="overlap.json">跨划分重复项</a></div></header>
+<div id="status"></div>
+<div class="tools"><select id="filter" aria-label="筛选"><option value="all">所有完整结果</option><option value="old">可对照 PE 3.2</option><option value="new">新增视频</option><option>train</option><option>val</option><option>test</option><option value="turn">转身</option><option value="cut or transition">转场</option><option value="multiple people">多人</option></select>
+<input type="search" placeholder="编号或 ID" id="query" aria-label="搜索编号或 ID">
+<select id="pick" aria-label="片段"></select><button id="prev">上一条</button><button id="next">下一条</button><span id="count"></span></div>
+<div class="cols"><aside>
+<video id="v" playsinline muted preload="auto" controls></video>
+<div class="nav"><button id="minus">−1 帧</button><button id="plus">+1 帧</button><select id="speed" aria-label="速度"><option value=".25">¼ ×</option><option value=".5" selected>½ ×</option><option value="1">1 ×</option></select><button id="whole">整段</button><span id="clock"></span></div>
+<input id="seek" aria-label="定位" type="range" min="0" max="80" value="0"><div id="current"></div><div id="meta"></div>
+</aside><div>
+<section><div class="title"><h2 id="label">选择视频</h2><div class="flex"><button id="issue">下一处待核</button><button id="edit">下一处文字提议</button><button id="copy">复制终稿</button></div></div>
+<div class="axis"><span>0 s</span><span>1 s</span><span>2 s</span><span>3 s</span><span>4 s</span><span>5 s</span></div>
+<div id="timeline"></div><div class="hint">点色条或英文条目循环播放。<span class="dot">橙色</span>表示有待核对的属性。轨迹与盲看条上下排列，允许动作同时发生。</div>
+<div class="note" id="note"></div><details><summary>展开完整英文编舞</summary><p id="full"></p></details></section>
+<div class="columns" id="lists"></div>
+<section id="active"><h2>同一时段的依据</h2><div class="hint">MotionScript 原始记录使用姿态估计的人体左右，终稿使用画面左右。以下按时间重叠列出，仍需结合视频核实。</div>
+<div class="hint" id="zoom"></div>
+<div class="columns"><div><h3>MotionScript 4.2</h3><div class="list" id="raw"></div></div><div><h3>视觉盲看</h3><div class="list" id="obs"></div></div></div>
+<details open><summary>视觉复核稿 → 英文终稿</summary><p id="compare"></p><div class="note" id="veto"></div></details></section>
+</div></div></main>
+<script src="inventory.js"></script>
+<script>
+const $=id=>document.getElementById(id),video=$('v'),all=inventory.clips,summary=inventory.summary
+let list=all,chosen=null,clip=null,loop=null,selected=null,frame=-1,initial=0
+$('status').textContent='已完成 '+summary.complete.toLocaleString()+' / '+summary.total.toLocaleString()+' 条　·　'+(summary.counts.events||0).toLocaleString()+' 个英文动作段　·　更新于 '+new Date(summary.utc).toLocaleString()
+$('filter').add(new Option('有被拦截的润色','veto'))
+$('filter').add(new Option('有采纳的润色','edits'))
+function make(tag,cls,txt){let e=document.createElement(tag);e.className=cls||'';if(txt!==undefined)e.textContent=txt;return e}
+function setSpeed(){video.playbackRate=Number($('speed').value)}
+function seek(i){if(!clip)return;video.currentTime=(Math.min(80,Math.max(0,i))+.18)/16}
+function play(e){loop=e.f;seek(loop[0]);setSpeed();video.play().catch(()=>{})}
+function full(){loop=null;seek(0);setSpeed();video.play().catch(()=>{})}
+function fill(){
+ let term=$('query').value.trim().replace(/^#/,'').toLowerCase(),k=$('filter').value
+ list=all.filter(r=>(!term||r.id.toLowerCase().includes(term)||String(r.case)===term)&&(k==='all'||k===r.split||k==='old'&&r.baseline||k==='new'&&!r.baseline||k==='veto'&&r.vetoed||k==='edits'&&r.edits||r.conditions.includes(k)))
+ $('pick').replaceChildren(...list.map((r,i)=>new Option('#'+r.case+'　'+r.id+'　'+r.events+' 段',i)))
+ $('count').textContent=list.length?'':'没有匹配的视频'
+ for(let id of ['prev','next','pick'])$(id).disabled=!list.length
+ if(!list.length){video.pause();return}
+ show(0)
+}
+function show(i){
+ if(!list.length)return
+ i=(i+list.length)%list.length
+ $('pick').selectedIndex=i;chosen=list[i];$('count').textContent=(i+1)+' / '+list.length
+ clip=null;loop=null;frame=-1;selected=null;video.pause()
+ let s=document.createElement('script');s.src='pages/'+chosen.id+'.js';s.onload=()=>s.remove();s.onerror=()=>{$('count').textContent='无法读取标注'};document.body.append(s)
+}
+function card(e,uncertain=true){
+ let b=make('button','card');b.append(make('small','', 'F'+e.f.join('–')+'　'+(e.f[0]/16).toFixed(2)+'–'+((e.f[1]+1)/16).toFixed(2)+' s'))
+ b.append(document.createTextNode(e.text))
+ if(uncertain&&(e.uncertainty||e.uncertain))b.append(make('em','',e.uncertainty||e.uncertain))
+ if(uncertain&&e.flags?.length)b.append(make('em','',e.flags.join(' · ')))
+ b.onclick=()=>play(e);return b
+}
+function track(label,events,cls,stack=false){
+ if(!events.length)return
+ let el=make('div','track');el.append(make('span','',label));let strip=make('div','strip'),ends=[]
+ for(let e of events){
+  let b=make('button','seg '+(cls==='act'&&e.flags?.length?'risk':cls));b.title='F'+e.f.join('–')+' '+e.text
+  b.style.left=e.f[0]*100/81+'%';b.style.width=(e.f[1]-e.f[0]+1)*100/81+'%';b.onclick=()=>play(e)
+  if(stack){let k=ends.findIndex(x=>x<e.f[0]);if(k<0)k=ends.length;ends[k]=e.f[1];b.style.top=(1+k*6)+'px';b.style.height='5px'}
+  strip.append(b)
+ }
+ if(stack)strip.style.height=(2+ends.length*6)+'px'
+ el.append(strip);$('timeline').append(el)
+}
+function column(label,items,id){
+ let box=make('section');box.append(make('h2','',label));let d=make('div','list');d.id=id
+ for(let e of items)d.append(card(e))
+ box.append(d);$('lists').append(box)
+}
+window.showClip=d=>{
+ if(d.meta.id!==chosen.id)return
+ clip=d;frame=-1;selected=null
+ $('label').textContent='#'+d.meta.case+'　'+d.meta.id+' · '+d.meta.split
+ $('edit').disabled=!d.proposals?.length
+ $('issue').disabled=!d.meta.flagged
+ $('meta').textContent=d.meta.events+' 段 · '+d.ms.length+' 条姿态记录 · '+d.watch.length+' 条视觉观察'
+ $('full').textContent=d.caption
+ $('note').textContent=(d.same_rgb_across_splits?'此原片在多个数据划分中出现。 ':'')+d.meta.conditions.join(' · ')
+ $('timeline').replaceChildren();track('姿态记录',d.ms,'ev',true);track('视觉盲看',d.watch,'vis',true);track('PE 3.2',d.old,'alt');track('Astra 终稿',d.events,'act')
+ $('lists').replaceChildren()
+ column(d.old.length?'PE 3.2 对照':'Astra 视觉复核',d.old.length?d.old:d.review,'ref')
+ column('Astra 英文终稿',d.events,'final')
+ let start=initial;initial=0
+ history.replaceState(null,'','#'+d.meta.case+'-'+start)
+ video.onloadedmetadata=()=>{setSpeed();seek(start)}
+ video.src='media/'+d.meta.id+'.mp4'
+}
+function activate(id,data,i){
+ let pos=data.findIndex(e=>i>=e.f[0]&&i<=e.f[1]);let box=$(id)
+ if(pos<0||!box)return
+ let selected=box.children[pos];if(selected.classList.contains('on'))return
+ box.querySelectorAll('.on').forEach(b=>b.classList.remove('on'))
+ selected.classList.add('on')
+ box.scrollTop=selected.offsetTop-box.firstElementChild.offsetTop
+}
+function tick(){
+ requestAnimationFrame(tick)
+ if(!clip||video.readyState<2||video.seeking)return
+ let i=Math.min(80,Math.floor(video.currentTime*16))
+ if(loop&&!video.paused&&i>loop[1]){seek(loop[0]);return}
+ if(i===frame)return;frame=i
+ $('clock').textContent='F'+i+' / 80';$('seek').value=i
+ $('timeline').style.setProperty('--playhead',(i+.5)*100/81+'%')
+ activate('ref',clip.old.length?clip.old:clip.review,i);activate('final',clip.events,i)
+ let j=clip.events.findIndex(e=>i>=e.f[0]&&i<=e.f[1]),e=clip.events[j]
+ if(!e||selected===e)return;selected=e
+ $('current').textContent=e.text
+ $('raw').replaceChildren(...clip.ms.filter(q=>e.motion.includes(q.id)).map(q=>card(q)))
+ $('obs').replaceChildren(...clip.watch.filter((q,k)=>e.blind.includes(k)).map(q=>card(q)))
+ $('compare').textContent=clip.review[j].text===e.text?'正文与视觉复核稿一致。':clip.review[j].text+' → '+e.text
+ let veto=clip.language?.vetoed.includes(j)&&clip.proposals?.find(x=>x.index===j)
+ $('veto').textContent=veto?'未采纳的模型提议（原动作保留）　'+veto.text:''
+ $('zoom').textContent=e.checks.length&&clip.focus?'本段附加手部局部图来自 '+e.checks.map(k=>'F'+clip.focus[k].f[0]).join('、'):'本段使用全身画面'
+}
+function nextEvent(test){
+ if(!clip)return
+ const pool=clip.events.filter(test)
+ const e=pool.find(x=>x.f[0]>frame)||pool[0]
+ if(e){loop=null;video.pause();seek(e.f[0]);history.replaceState(null,'','#'+clip.meta.case+'-'+e.f[0])}
+}
+$('issue').onclick=()=>nextEvent(e=>e.needs_review)
+$('edit').onclick=()=>nextEvent((e,k)=>clip.proposals?.some(c=>c.index===k))
+video.onended=()=>{if(loop){seek(loop[0]);video.play().catch(()=>{})}}
+$('pick').onchange=()=>show($('pick').selectedIndex);$('prev').onclick=()=>show($('pick').selectedIndex-1);$('next').onclick=()=>show($('pick').selectedIndex+1)
+$('filter').onchange=fill;$('query').oninput=fill;$('speed').onchange=setSpeed
+$('seek').oninput=()=>{loop=null;seek(Number($('seek').value))}
+for(let [id,dx] of [['minus',-1],['plus',1]])$(id).onclick=()=>{loop=null;video.pause();seek(frame+dx)}
+$('whole').onclick=full;$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(clip.caption);$('copy').textContent='已复制'}catch{$('copy').textContent='请展开正文复制'}setTimeout(()=>$('copy').textContent='复制终稿',1500)}
+const [n,i]=location.hash.slice(1).split('-').map(Number)
+fill()
+if(n&&all.some(c=>c.case===n)){initial=i||0;show(list.findIndex(c=>c.case===n))}
+tick()
+</script></html>

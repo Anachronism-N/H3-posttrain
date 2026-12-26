@@ -1,6 +1,8 @@
 # MotionScript → 16 fps 视觉复核 → 英文编舞
 
-这是第二篇 M2D 的离线 caption post-editing 流程。上游是完整的 MS4.2 记录、DWPose 和同一片段的视频。所有视觉、英文编辑和可选翻译共用同一 Qwen3.8 Flash 服务。输出不需要预生成 H 或 I 稿，无需 TIM。输入不含音频，过程不按 RL 需要筛样本。
+[PE 3.2A 运行与复核指南](PE32A.md) 介绍 GPT-6.3 Astra High 的全量队列、英文标注和断点续跑。
+
+下文是第二篇 M2D 的 Qwen 离线 caption post-editing 流程。上游是完整的 MS4.2 记录、DWPose 和同一片段的视频。所有视觉、英文编辑和可选翻译共用同一 Qwen3.8 Flash 服务。输出不需要预生成 H 或 I 稿，无需 TIM。输入不含音频，过程不按 RL 需要筛样本。
 
 ## 数据布局
 

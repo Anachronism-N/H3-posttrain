@@ -409,7 +409,7 @@ def verify_media(path, geometry):
             raise ValueError('Full input stream inspection did not prove exactly one video/no audio stream')
         frame_bytes = geometry['height'] * geometry['width'] * 3
         command = [ffmpeg_binary(), '-nostdin', '-hide_banner', '-loglevel', 'info', '-xerror',
-                   '-i', str(path), '-map', '0:v:0', '-vf', 'showinfo', '-vsync', '0',
+                   '-i', str(path), '-map', '0:v:0', '-vf', 'showinfo', '-fps_mode', 'passthrough',
                    '-pix_fmt', 'rgb24', '-f', 'rawvideo', 'pipe:1']
         with tempfile.TemporaryFile() as stderr:
             process = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=stderr)
@@ -462,7 +462,7 @@ def load_lora(pipe, path):
     return dict(file=record, keys=keys, alpha=1., scale_policy='B already contains training alpha/r; no second multiplication')
 
 
-def run(args):
+def run(args, sample_group=None):
     import torch
     from h3_video_only import build_video_only_pipeline
     from h3_video_only import video_prompt
@@ -524,7 +524,9 @@ def run(args):
                           motion_caption=row['motion_caption'], prompt=video_prompt(row['motion_caption']),
                           sources=inputs[row['id']], condition_cache=condition_source,
                           packed=packing, mode=run_audit['mode'], complete=False)
-            if not args.cache_only:
+            if sample_group is not None:
+                result['group'] = sample_group(pipe, condition, row, args, out, geometry)
+            elif not args.cache_only:
                 frames, sampling = sample_cached(pipe, condition, args.steps, args.seed, args.flow_shift)
                 video_path = out / (row['id'] + '.mp4')
                 media = write_video(video_path, frames, geometry)

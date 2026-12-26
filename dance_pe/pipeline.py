@@ -184,12 +184,19 @@ def release(row,folder,frames,result,ms,notes,details,hints,xy,phase):
     from .model import NAME
     focus=probe(frames,folder,xy,hints)
     save(folder/'focus.json',focus)
-    micro=stills(frames,folder,xy,hints)
+    guarded=phase in ('check32','translate32')
+    micro=stills(frames,folder,xy,hints,guarded=True) if guarded else stills(frames,folder,xy,hints)
     save(folder/'stills.json',micro)
     focus+=micro
     clean=polish(folder,result,focus,hints)
     save(folder/'polished.json',clean)
-    clean=proofread(folder,clean,micro)
+    if guarded:
+        from .detail_guard import language,restrict_flow
+        suggestions=language(folder,clean)
+        clean=[dict(f=e['f'],text=restrict_flow(e['text'],t))
+               for e,t in zip(clean,suggestions,strict=True)]
+    else:
+        clean=proofread(folder,clean,micro)
     save(folder/'flow.json',clean)
     clean=patch(folder,clean,result,micro)
     save(folder/'repaired.json',clean)
@@ -207,8 +214,13 @@ def release(row,folder,frames,result,ms,notes,details,hints,xy,phase):
     clean=motion_checks(folder,frames,xy,clean)
     from .grounding import check
     clean=check(folder,frames,xy,clean,result,raw)
+    if guarded:
+        from .safe_edit import check as phase_check
+        clean,log=phase_check(clean,xy,result,raw,json.loads((folder/'polished.json').read_text()),
+                              json.loads((folder/'flow.json').read_text()),micro)
+        save(folder/'phases.json',log)
     save(folder/'limited.json',clean)
-    if phase=='translate':
+    if phase in ('translate','translate32'):
         save(folder/'zh.json',translate(folder,clean))
     for e in clean:
         e['flags']=flags(e["text"])+foot_review_flags(e,notes)

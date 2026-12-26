@@ -91,7 +91,7 @@ def run_one(row,args,entries,version):
     uid=check_uid(row['id'])
     folder=args.out/'data'/uid
     dest=folder/'final.json'
-    sig=digest(encode([version,NAME,ENDPOINT,row,args.translate]).encode())
+    sig=digest(encode([version,NAME,ENDPOINT,row,args.translate,getattr(args,'pe32',False)]).encode())
     if dest.exists():
         old=json.loads(dest.read_text())
         if old['signature']==sig:
@@ -112,7 +112,10 @@ def run_one(row,args,entries,version):
             raise ValueError('Pose layout or clock mismatch')
         notes=observe(frames,folder)
         save(folder/'watch.json',notes)
-        result=pipeline.generate(row,p,folder,frames,notes,'translate' if args.translate else 'check')
+        phase='translate' if args.translate else 'check'
+        if getattr(args,'pe32',False):
+            phase+='32'
+        result=pipeline.generate(row,p,folder,frames,notes,phase)
     run=[]
     for name in RECEIPTS.get():
         path=folder/'calls'/name
@@ -159,6 +162,7 @@ def main():
     p.add_argument('--limit',type=int)
     p.add_argument('--rank',type=int,default=0)
     p.add_argument('--shards',type=int,default=1)
+    p.add_argument('--pe32',action='store_true',help='Use guarded evidence, grammar-only flow and constrained motion edits')
     p.add_argument('--translate',action='store_true')
     args=p.parse_args()
     if ENDPOINT.startswith('https://dashscope.aliyuncs.com/') and not os.getenv('DASHSCOPE_API_KEY') and os.getenv('PE_OFFLINE')!='1':

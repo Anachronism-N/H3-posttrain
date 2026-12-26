@@ -94,3 +94,5 @@ python -m dance_pe.recheck --source PE200 --baseline PE3 --out PE31 \
 ## PE 3.2 实验选项
 
 在上述 batch 命令中加入 `--pe32` 并使用独立输出目录即可。详细实验、两种运行方式及限制见 [PE 3.2](PE32.md)。
+
+[PE 3.3 的 RSI 实验](RSI.md) 独立评测修订采纳策略与视觉问答提示，不改变默认生产逻辑。

@@ -1,0 +1,27 @@
+<!doctype html><html lang=zh-CN><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>动作判别 · PE 3</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f5f1;color:#19343c;font:16px/1.55 -apple-system,"PingFang SC",sans-serif}main{max-width:1280px;margin:auto;padding:20px}h1{font-size:26px;margin:0}header,nav,.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{justify-content:space-between}nav{margin:16px 0}button,select{font:inherit;color:inherit;border:1px solid #cbd6d2;border-radius:8px;background:white;padding:6px 12px;cursor:pointer}button:hover,button.on{background:#0b6661;color:white}article,.player{background:white;border:1px solid #dbe2dd;border-radius:14px;padding:16px}section{display:grid;grid-template-columns:minmax(280px,360px) 1fr;gap:18px;align-items:start}video{width:100%;max-height:62vh;background:#0b1a20;display:block;border-radius:9px}#seek{width:100%;accent-color:#10796a}h2{font-size:19px}p{margin:8px 0}small{color:#4b676b}#target{background:#e4f4ec;border-radius:8px;padding:13px}th,td{text-align:left;padding:10px 4px;border-bottom:1px solid #e0e6e7}table{width:100%;border-collapse:collapse}a,.good{color:#047662}.bad{color:#af381a}.maybe{color:#8c6516}#english{font-size:17px}#paired{border-color:#148370;color:#067362}#paired:hover{color:white}@media(max-width:740px){section{display:block}.player{margin-bottom:14px}video{max-height:44vh}body{font-size:14px}}
+</style><main><header><div><h1>同一舞者 · 相反动作</h1><small>24 条真实视频　48 个局部区间　Qwen3.8 Flash　16 fps</small></div><a href="报告.md">实验说明</a></header><nav><select id=picker></select><button id=prev>上一个</button><button id=next>下一个</button><button id=paired>看同一视频的相反动作</button></nav>
+<section><div class=player><video id=v muted playsinline></video><input id=seek type=range min=0 max=80 step=1 value=0>
+<div class=row><button id=minus>−1</button><button id=plus>+1</button><button id=play>播放</button><button id=cycle>¼ 速循环</button><span id=now></span></div></div>
+<article><h2 id=label></h2><div id=target></div><p id=negative></p><small>目标来自姿态轨迹筛选。以下判断只针对这一项属性。</small><table><thead><tr><th>评分输入</th><th>第一次</th><th>换序或改问法</th><th>一致性</th></tr></thead><tbody id=results></tbody></table>
+<h2>PE 3 英文原句</h2><p id=english></p>
+<small>模型没有看到这条原句。整段组收到带目标帧号的 81 帧拼图。局部组只看目标帧。直接问答组看相同局部帧，回答两种措辞的开放问题。前两组交换两个选项的顺序，表中已还原为动作方向。</small>
+<p><a id=old>对照原始测试页 ↗</a></p></article></section></main>
+<script>
+const rows=__ROWS__,$=s=>document.getElementById(s),v=$('v'),picker=$('picker');
+let index=0,loop=false,x;const names=['整段二选一','局部二选一','局部直接问答'];
+function show(i){index=(i+rows.length)%rows.length;x=rows[index];picker.value=index;loop=false;v.pause();
+$('label').textContent='#'+x.n+' ｜ '+(x.kind==='side'?'哪一侧的手腕更高？':'双腕相对肩膀往哪移动？')+'　'+x.a+'–'+x.b+' 帧';
+$('target').textContent='目标　'+x.options[x.target];$('negative').textContent='对照　'+x.options[1-x.target];$('english').textContent=x.text;
+$('old').href='../PE200/index.html#'+String(x.n).padStart(3,'0');
+let word=y=>y<0?'不确定':(x.kind==='side'?['画面左','画面右']:['向上','向下'])[y];
+$('results').innerHTML=['full','local','direct'].map((m,j)=>{let [a,b]=x.response[m],grade=a!==b||a<0?2:a===x.target?0:1;return '<tr><td>'+names[j]+'</td><td>'+word(a)+'</td><td>'+word(b)+'</td><td class="'+['good','bad','maybe'][grade]+'">'+['两次都对','两次都错','未确认'][grade]+'</td></tr>'}).join('');
+v.onloadedmetadata=()=>{v.playbackRate=.25;seek(x.a)};v.src='../PE200/media/'+x.id+'.mp4'}
+function seek(i){v.currentTime=(Math.max(0,Math.min(80,i))+.2)/16}
+function step(i){v.pause();loop=false;seek(Math.floor(v.currentTime*16)+i)}
+function tick(){if(loop&&!v.seeking&&!v.paused&&v.currentTime>=(x.b+1)/16)seek(x.a);let n=Math.min(80,Math.floor(v.currentTime*16));$('seek').value=n;$('now').textContent=n+' / 80';requestAnimationFrame(tick)}
+function playLoop(){loop=true;v.playbackRate=.25;seek(x.a);v.play()}
+v.onended=()=>{if(loop)playLoop()};v.onpause=()=>$('play').textContent='播放';v.onplay=()=>$('play').textContent='暂停';$('cycle').onclick=playLoop;$('play').onclick=()=>{if(v.paused){loop=false;v.playbackRate=1;v.play()}else v.pause()};
+rows.forEach((r,i)=>picker.add(new Option('#'+r.n+'　'+r.a+'–'+r.b+' 帧',i)));picker.onchange=()=>show(+picker.value);$('prev').onclick=()=>show(index-1);$('next').onclick=()=>show(index+1);$('paired').onclick=()=>show(index^1);$('minus').onclick=()=>step(-1);$('plus').onclick=()=>step(1);$('seek').oninput=e=>{v.pause();loop=false;seek(+e.target.value)};show(2);tick()
+</script></html>

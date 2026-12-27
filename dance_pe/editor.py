@@ -94,18 +94,30 @@ No explanations. Return {"lines":[[0,"..."]]} with sequential IDs. """+encode(da
     return [dict(f=r['f'],text=t) for r,t in zip(events,lines)]
 
 
+class TranslationAlignmentError(Exception):
+    """Split an invalid multi-line translation without retranslating the whole clip."""
+
+
 def translate(folder,events,stage="zh"):
     data=[[i,e['text']] for i,e in enumerate(events)]
     def check(x):
         rows=x['lines']
-        if [e[0] for e in rows]!=list(range(len(events))) or not all(re.search('[一-龥]',e[1]) for e in rows):
-            raise ValueError('Each English id needs one Chinese translation')
+        try:
+            if [e[0] for e in rows]!=list(range(len(events))) or not all(re.search('[一-龥]',e[1]) for e in rows):
+                raise ValueError('Each English id needs one Chinese translation')
+            if not all(len(e)==2 and type(e[0]) is int for e in rows):
+                raise ValueError('Require one integer id and one translated line')
+        except (IndexError,KeyError,TypeError,ValueError) as exc:
+            # Split long batches early. Keep ordinary validation retries for short ones.
+            if len(events)>=16:
+                raise TranslationAlignmentError('Split misaligned translation') from exc
+            raise ValueError(str(exc)) from exc
         return [dict(f=r['f'],text=t) for r,(_,t) in zip(events,rows)]
     try:
         return ask(folder,stage,'Translate each dance instruction to concise simplified Chinese. '
                'Keep screen-left as 画面左侧, preserve all details. Return {"lines":[[0,"..."]]} in order. '+encode(data),
                validate=check)
-    except ValueError:
+    except (ValueError,TranslationAlignmentError):
         if len(events)<=1:raise
         k=len(events)//2
         return translate(folder,events[:k],stage+'a')+translate(folder,events[k:],stage+'b')

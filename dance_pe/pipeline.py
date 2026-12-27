@@ -2,7 +2,7 @@
 from pathlib import Path
 import json
 import numpy as np
-from .model import ask,save,encode
+from .model import ask,save,encode,InspectionError
 from .vision import view,observed,interval,sentence
 from .motion import analyze,english,region
 
@@ -47,14 +47,20 @@ Overlap in projection is not physical contact. If the crop shows no hands return
 or back is visible. State the first frame of returning to face the viewer when clear."""}
 
 
-def local(frames,folder,xy,hints):
+def local(frames,folder,xy,hints,unavailable=None):
     evidence=[]
     for k,a,b in windows(hints):
         box=region(xy,a,b,k)
         w=min(460,round(620*(box[2]-box[0])/(box[3]-box[1])))
         images=view(frames,a,b,box,max(200,w))
         q=LOCAL+TASKS[k]+f' Range F{a} to F{b}.'
-        data=ask(folder,f'crop-{k}-{a}-{b}',q,images,lambda x:observed(x,a,b))
+        try:
+            data=ask(folder,f'crop-{k}-{a}-{b}',q,images,lambda x:observed(x,a,b))
+        except InspectionError:
+            if unavailable is None:
+                raise
+            unavailable.append(dict(f=[a,b],region=k))
+            continue
         evidence.extend(dict(e,region=k,box=box) for e in data)
     return evidence
 
@@ -120,12 +126,25 @@ def generate(row,p,folder,frames,notes,phase):
     hints,xy=analyze(p)
     save(folder/'ms.json',ms)
     save(folder/'hints.json',hints)
-    details=local(frames,folder,xy,hints)
+    unavailable=[]
+    details=local(frames,folder,xy,hints,unavailable)
+    save(folder/'unavailable_crops.json',unavailable)
     save(folder/'detail.json',details)
     events=draft(frames,folder,ms,notes,details,hints)
     save(folder/'draft.json',events)
     if phase!='run':
-        return finish(row,folder,frames,events,ms,notes,details,hints,xy,phase)
+        result=finish(row,folder,frames,events,ms,notes,details,hints,xy,phase)
+        if result is not None:
+            flag_unavailable(result['events'],unavailable)
+        return result
+
+
+def flag_unavailable(events,unavailable):
+    for e in events:
+        for x in intersect(unavailable,*e['f']):
+            flag=f"optional {x['region']} crop unavailable"
+            if flag not in e['flags']:
+                e['flags'].append(flag)
 
 
 def blocks(rows,limit=16):

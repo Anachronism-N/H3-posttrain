@@ -91,3 +91,38 @@ class ScopeTests(unittest.TestCase):
         self.assertFalse(foot_review_flags(dict(e,text='Raise the screen-right foot.'),obs))
         self.assertFalse(foot_review_flags(dict(e,text='Raise the screen-left hand.'),obs))
         self.assertFalse(foot_review_flags(dict(e,text='Raise the arm and lift the rear heel.'),[]))
+
+    def test_translation_split(self):
+        events=[dict(f=[0,1],text='Raise both arms.'),dict(f=[2,3],text='Lower the arms.')]
+        def mock(folder,stage,prompt,validate):
+            values={'zh':[[0,'抬起双臂'],[1]],'zha':[[0,'抬起双臂']],'zhb':[[0,'放下双臂']]}
+            return validate(dict(lines=values[stage]))
+        with patch.object(editor,'ask',side_effect=mock) as call:
+            zh=editor.translate(Path('.'),events)
+        self.assertEqual([x['f'] for x in zh],[[0,1],[2,3]])
+        self.assertEqual(zh[1]['text'],'放下双臂')
+        self.assertEqual(call.call_count,3)
+
+    def test_crop_decline_scope(self):
+        from dance_pe.model import InspectionError
+        missing=[]
+        with patch.object(pipeline,'windows',return_value=[('feet',5,9)]),patch.object(pipeline,'region',return_value=(0,0,90,90)),patch.object(pipeline,'view',return_value=[]),patch.object(pipeline,'ask',side_effect=InspectionError()) as call:
+            self.assertEqual(pipeline.local([],Path('.'),None,[],missing),[])
+            self.assertEqual(call.call_count,1)
+        events=[dict(f=f,flags=[]) for f in [[0,4],[5,7],[8,9],[10,13]]]
+        pipeline.flag_unavailable(events,missing)
+        self.assertEqual([bool(e['flags']) for e in events],[False,True,True,False])
+        with patch.object(vision,'view',return_value=[]),patch.object(vision,'ask',side_effect=InspectionError()):
+            with self.assertRaises(InspectionError):
+                vision.observe([],Path('.'))
+
+    def test_long_translation_early_split(self):
+        events=[dict(f=[i,i],text='Raise an arm.') for i in range(16)]
+        def mock(folder,stage,prompt,validate):
+            if stage=='zh':
+                return validate({'lines':[[0,'抬手'],[1]]})
+            return validate({'lines':[[j,'抬手'] for j in range(8)]})
+        with patch.object(editor,'ask',side_effect=mock) as call:
+            zh=editor.translate(Path('.'),events)
+        self.assertEqual([x['f'] for x in zh],[x['f'] for x in events])
+        self.assertEqual(call.call_count,3)

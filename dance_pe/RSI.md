@@ -45,7 +45,7 @@ Qwen 对每一对原句与改稿以两种顺序看原帧。两次都偏好改稿
 
 先按 [README](README.md) 配置模型。使用云端服务时图片会发送给所配置的服务，两组 fit 的提案都会调用语言模型，第二组 fit 还会做图像推理，prepare 与 report 可离线执行。下列目录参数在仓库根目录执行。为避免覆盖先使用新目录。旧目录可设 PE_OFFLINE=1 复用缓存，缺失请求会报错。
 
-第一组的 PE32 输入为已有 captions.jsonl 与 data/ID/pairSTART.json 候选缓存。每个缓存含 f、text、marks 及 fix 中的 decision、old、new。可用 verify_phases 中的两个函数在新数据上生成同一协议。原试验约定旧样本编号为 1 至 200。迁移时需替换样本清单。
+第一组的 PE32 输入为已有 captions.jsonl 与 data/ID/pairSTART.json 候选缓存。每个缓存含 f、text、marks 及 fix 中的 decision、old、new。可用 [PE 3.3 候选入口](PE33.md) 在新数据上生成同一协议。原试验约定旧样本编号为 1 至 200。迁移时需替换样本清单。
 
 ```bash
 python -m dance_pe.rsi_trial "$PE32" "$OUT" --judge-videos "$VIDEO"

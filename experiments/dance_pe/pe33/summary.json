@@ -1,0 +1,702 @@
+{
+  "pairs": {
+    "dev": {
+      "keep": {
+        "n": 40,
+        "edits": 0,
+        "wins": 0,
+        "harm": 0,
+        "unclear": 0,
+        "utility": 0.0,
+        "correct": 20,
+        "decisive": 33,
+        "available": 13
+      },
+      "free": {
+        "n": 40,
+        "edits": 40,
+        "wins": 13,
+        "harm": 20,
+        "unclear": 7,
+        "utility": -18.75,
+        "correct": 13,
+        "decisive": 33,
+        "available": 13
+      },
+      "single": {
+        "n": 40,
+        "edits": 20,
+        "wins": 9,
+        "harm": 7,
+        "unclear": 4,
+        "utility": -2.5,
+        "correct": 22,
+        "decisive": 33,
+        "available": 13
+      },
+      "double": {
+        "n": 40,
+        "edits": 12,
+        "wins": 6,
+        "harm": 5,
+        "unclear": 1,
+        "utility": -1.75,
+        "correct": 21,
+        "decisive": 33,
+        "available": 13
+      },
+      "evolved": {
+        "n": 40,
+        "edits": 1,
+        "wins": 1,
+        "harm": 0,
+        "unclear": 0,
+        "utility": 1.0,
+        "correct": 21,
+        "decisive": 33,
+        "available": 13
+      },
+      "random_mean": {
+        "n": 40.0,
+        "edits": 2.06,
+        "wins": 1.38,
+        "harm": 0.35,
+        "unclear": 0.33,
+        "utility": 0.7725,
+        "correct": 21.03,
+        "decisive": 33.0,
+        "available": 13.0
+      },
+      "order_agreement": 26,
+      "rougeL_input": 0.7758,
+      "decided_agreement": [
+        16,
+        22
+      ]
+    },
+    "cal": {
+      "keep": {
+        "n": 16,
+        "edits": 0,
+        "wins": 0,
+        "harm": 0,
+        "unclear": 0,
+        "utility": 0.0,
+        "correct": 10,
+        "decisive": 12,
+        "available": 2
+      },
+      "free": {
+        "n": 16,
+        "edits": 16,
+        "wins": 2,
+        "harm": 10,
+        "unclear": 4,
+        "utility": -14.0,
+        "correct": 2,
+        "decisive": 12,
+        "available": 2
+      },
+      "single": {
+        "n": 16,
+        "edits": 2,
+        "wins": 0,
+        "harm": 2,
+        "unclear": 0,
+        "utility": -3.0,
+        "correct": 8,
+        "decisive": 12,
+        "available": 2
+      },
+      "double": {
+        "n": 16,
+        "edits": 1,
+        "wins": 0,
+        "harm": 1,
+        "unclear": 0,
+        "utility": -1.5,
+        "correct": 9,
+        "decisive": 12,
+        "available": 2
+      },
+      "evolved": {
+        "n": 16,
+        "edits": 0,
+        "wins": 0,
+        "harm": 0,
+        "unclear": 0,
+        "utility": 0.0,
+        "correct": 10,
+        "decisive": 12,
+        "available": 2
+      },
+      "random_mean": {
+        "n": 16.0,
+        "edits": 0.34,
+        "wins": 0.22,
+        "harm": 0.01,
+        "unclear": 0.11,
+        "utility": 0.1775,
+        "correct": 10.21,
+        "decisive": 12.0,
+        "available": 2.0
+      },
+      "order_agreement": 10,
+      "rougeL_input": 0.8383,
+      "decided_agreement": [
+        5,
+        8
+      ]
+    },
+    "test": {
+      "keep": {
+        "n": 24,
+        "edits": 0,
+        "wins": 0,
+        "harm": 0,
+        "unclear": 0,
+        "utility": 0.0,
+        "correct": 10,
+        "decisive": 18,
+        "available": 8
+      },
+      "free": {
+        "n": 24,
+        "edits": 24,
+        "wins": 8,
+        "harm": 10,
+        "unclear": 6,
+        "utility": -8.5,
+        "correct": 8,
+        "decisive": 18,
+        "available": 8
+      },
+      "single": {
+        "n": 24,
+        "edits": 16,
+        "wins": 7,
+        "harm": 5,
+        "unclear": 4,
+        "utility": -1.5,
+        "correct": 12,
+        "decisive": 18,
+        "available": 8
+      },
+      "double": {
+        "n": 24,
+        "edits": 9,
+        "wins": 3,
+        "harm": 4,
+        "unclear": 2,
+        "utility": -3.5,
+        "correct": 9,
+        "decisive": 18,
+        "available": 8
+      },
+      "evolved": {
+        "n": 24,
+        "edits": 3,
+        "wins": 1,
+        "harm": 1,
+        "unclear": 1,
+        "utility": -0.75,
+        "correct": 10,
+        "decisive": 18,
+        "available": 8
+      },
+      "random_mean": {
+        "n": 24.0,
+        "edits": 1.77,
+        "wins": 0.76,
+        "harm": 0.56,
+        "unclear": 0.45,
+        "utility": -0.1925,
+        "correct": 10.2,
+        "decisive": 18.0,
+        "available": 8.0
+      },
+      "order_agreement": 16,
+      "rougeL_input": 0.8237,
+      "decided_agreement": [
+        7,
+        12
+      ]
+    },
+    "all": {
+      "keep": {
+        "n": 80,
+        "edits": 0,
+        "wins": 0,
+        "harm": 0,
+        "unclear": 0,
+        "utility": 0.0,
+        "correct": 40,
+        "decisive": 63,
+        "available": 23
+      },
+      "free": {
+        "n": 80,
+        "edits": 80,
+        "wins": 23,
+        "harm": 40,
+        "unclear": 17,
+        "utility": -41.25,
+        "correct": 23,
+        "decisive": 63,
+        "available": 23
+      },
+      "single": {
+        "n": 80,
+        "edits": 38,
+        "wins": 16,
+        "harm": 14,
+        "unclear": 8,
+        "utility": -7.0,
+        "correct": 42,
+        "decisive": 63,
+        "available": 23
+      },
+      "double": {
+        "n": 80,
+        "edits": 22,
+        "wins": 9,
+        "harm": 10,
+        "unclear": 3,
+        "utility": -6.75,
+        "correct": 39,
+        "decisive": 63,
+        "available": 23
+      },
+      "evolved": {
+        "n": 80,
+        "edits": 4,
+        "wins": 2,
+        "harm": 1,
+        "unclear": 1,
+        "utility": 0.25,
+        "correct": 41,
+        "decisive": 63,
+        "available": 23
+      },
+      "random_mean": {
+        "n": 80.0,
+        "edits": 4.17,
+        "wins": 2.36,
+        "harm": 0.92,
+        "unclear": 0.89,
+        "utility": 0.7575,
+        "correct": 41.44,
+        "decisive": 63.0,
+        "available": 23.0
+      },
+      "order_agreement": 52,
+      "rougeL_input": 0.8027,
+      "decided_agreement": [
+        28,
+        42
+      ]
+    }
+  },
+  "history": {
+    "policy": [
+      -4,
+      2,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0
+    ],
+    "history": [
+      {
+        "round": 0,
+        "winner": [
+          -4,
+          2,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0
+        ],
+        "dev": {
+          "n": 40,
+          "edits": 1,
+          "wins": 1,
+          "harm": 0,
+          "unclear": 0,
+          "utility": 1.0,
+          "correct": 21,
+          "decisive": 33,
+          "available": 13
+        },
+        "accepted": true,
+        "origin": "proposal",
+        "parent": [
+          -4,
+          2,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0
+        ],
+        "step": 2
+      },
+      {
+        "round": 1,
+        "winner": [
+          -4,
+          2,
+          0,
+          0,
+          0,
+          0,
+          1,
+          1
+        ],
+        "dev": {
+          "n": 40,
+          "edits": 4,
+          "wins": 3,
+          "harm": 1,
+          "unclear": 0,
+          "utility": 1.5,
+          "correct": 22,
+          "decisive": 33,
+          "available": 13
+        },
+        "accepted": false,
+        "origin": "proposal",
+        "parent": [
+          -4,
+          2,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0
+        ],
+        "step": 2
+      },
+      {
+        "round": 2,
+        "winner": [
+          -4,
+          2,
+          2,
+          -2,
+          1,
+          -1,
+          1,
+          0
+        ],
+        "dev": {
+          "n": 40,
+          "edits": 5,
+          "wins": 3,
+          "harm": 1,
+          "unclear": 1,
+          "utility": 1.25,
+          "correct": 22,
+          "decisive": 33,
+          "available": 13
+        },
+        "accepted": false,
+        "origin": "mutation",
+        "parent": [
+          -4,
+          2,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0
+        ],
+        "step": 2
+      },
+      {
+        "round": 3,
+        "winner": [
+          -5,
+          2,
+          2,
+          0,
+          0,
+          0,
+          2,
+          0
+        ],
+        "dev": {
+          "n": 40,
+          "edits": 6,
+          "wins": 4,
+          "harm": 1,
+          "unclear": 1,
+          "utility": 2.25,
+          "correct": 23,
+          "decisive": 33,
+          "available": 13
+        },
+        "accepted": false,
+        "origin": "mutation",
+        "parent": [
+          -4,
+          2,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0
+        ],
+        "step": 2
+      }
+    ]
+  },
+  "skill": {
+    "lock": {
+      "skill": "Track both arms carefully. Answer only from visible evidence.",
+      "dev_shadow": "For side tasks: Find the wrist with the smallest vertical pixel coordinate (highest on screen). Trace this wrist to its connected shoulder. Report whether this shoulder is closer to the LEFT or RIGHT edge of the image frame based on horizontal pixel position. Do not use anatomical terms. For motion tasks: Observe if both wrists move vertically together relative to their shoulders.",
+      "noise": 1,
+      "history": [
+        {
+          "hypothesis": "The model confuses anatomical left/right with screen left/right, leading to systematic side errors. It also fails to track relative vertical displacement for motion tasks.",
+          "targets": [
+            0,
+            2,
+            3,
+            4,
+            7,
+            8,
+            11,
+            12,
+            16,
+            19
+          ],
+          "skill": "Identify the dancer's anatomical left and right shoulders first. For 'side' tasks, compare wrist heights relative to their own shoulder; report the anatomical side of the higher wrist. For 'motion', observe if both wrists move up or down together relative to their shoulders over time. Ignore screen position.",
+          "dev": {
+            "n": 20,
+            "correct": 9,
+            "side": 0,
+            "motion": 9,
+            "macro_f1": 0.4722222222222222,
+            "wrong": 10,
+            "abstain": 1
+          },
+          "target_hits": 0,
+          "accepted": false,
+          "cal": {
+            "n": 20,
+            "correct": 9,
+            "side": 0,
+            "motion": 9,
+            "macro_f1": 0.4722222222222222,
+            "wrong": 10,
+            "abstain": 1
+          }
+        },
+        {
+          "hypothesis": "The model fails to distinguish anatomical left/right from screen left/right, often defaulting to viewer-centric coordinates or misidentifying the dancer's orientation. It also struggles with relative vertical motion when absolute positions are ambiguous.",
+          "targets": [
+            0,
+            2,
+            3,
+            4,
+            7,
+            8,
+            11,
+            12,
+            16,
+            19
+          ],
+          "skill": "Determine the dancer's facing direction to map screen sides to anatomical left/right. For 'side' tasks, identify which wrist is higher than its corresponding shoulder; report that wrist's anatomical side. For 'motion', track if both wrists move vertically together relative to their shoulders (up/down). Prioritize anatomical consistency over screen position.",
+          "dev": {
+            "n": 20,
+            "correct": 8,
+            "side": 0,
+            "motion": 8,
+            "macro_f1": 0.4444444444444444,
+            "wrong": 10,
+            "abstain": 2
+          },
+          "target_hits": 0,
+          "accepted": false,
+          "cal": {
+            "n": 20,
+            "correct": 7,
+            "side": 0,
+            "motion": 7,
+            "macro_f1": 0.3666666666666667,
+            "wrong": 12,
+            "abstain": 1
+          }
+        },
+        {
+          "hypothesis": "Previous skills incorrectly mapped screen coordinates to anatomical sides, violating the task contract which defines 'left' and 'right' strictly as image edges. The model failed to identify the wrist with the minimum y-coordinate (highest on screen) and trace it to its shoulder to determine proximity to the left or right image border.",
+          "targets": [
+            0,
+            2,
+            3,
+            4,
+            7,
+            8,
+            11,
+            12,
+            19
+          ],
+          "skill": "For side tasks: Find the wrist with the smallest vertical pixel coordinate (highest on screen). Trace this wrist to its connected shoulder. Report whether this shoulder is closer to the LEFT or RIGHT edge of the image frame based on horizontal pixel position. Do not use anatomical terms. For motion tasks: Observe if both wrists move vertically together relative to their shoulders.",
+          "dev": {
+            "n": 20,
+            "correct": 20,
+            "side": 10,
+            "motion": 10,
+            "macro_f1": 1.0,
+            "wrong": 0,
+            "abstain": 0
+          },
+          "target_hits": 9,
+          "accepted": false,
+          "cal": {
+            "n": 20,
+            "correct": 16,
+            "side": 10,
+            "motion": 6,
+            "macro_f1": 0.8375,
+            "wrong": 2,
+            "abstain": 2
+          }
+        }
+      ],
+      "jobs_sha": "b320b1706fc50d9dd8198c7aac1101f5c1ac465e5832f1993770a2feac97f897"
+    },
+    "test": {
+      "base": {
+        "n": 40,
+        "correct": 22,
+        "side": 4,
+        "motion": 18,
+        "macro_f1": 0.5454545454545454,
+        "wrong": 18,
+        "abstain": 0
+      },
+      "deployed": {
+        "n": 40,
+        "correct": 22,
+        "side": 4,
+        "motion": 18,
+        "macro_f1": 0.5454545454545454,
+        "wrong": 18,
+        "abstain": 0
+      },
+      "shadow": {
+        "n": 40,
+        "correct": 34,
+        "side": 17,
+        "motion": 17,
+        "macro_f1": 0.849624060150376,
+        "wrong": 6,
+        "abstain": 0
+      },
+      "inverted": {
+        "n": 40,
+        "correct": 34,
+        "side": 16,
+        "motion": 18,
+        "macro_f1": 0.8484848484848485,
+        "wrong": 6,
+        "abstain": 0
+      },
+      "posthoc_route": {
+        "n": 40,
+        "correct": 35,
+        "side": 17,
+        "motion": 18,
+        "macro_f1": 0.8743069795701375,
+        "wrong": 5,
+        "abstain": 0
+      }
+    },
+    "paired": {
+      "side": {
+        "fixes": 15,
+        "regressions": 2
+      },
+      "motion": {
+        "fixes": 0,
+        "regressions": 1
+      }
+    },
+    "repeats": {
+      "dev": [
+        {
+          "n": 20,
+          "correct": 10,
+          "side": 1,
+          "motion": 9,
+          "macro_f1": 0.5176767676767676,
+          "wrong": 9,
+          "abstain": 1
+        },
+        {
+          "n": 20,
+          "correct": 11,
+          "side": 1,
+          "motion": 10,
+          "macro_f1": 0.5454545454545454,
+          "wrong": 9,
+          "abstain": 0
+        },
+        {
+          "n": 20,
+          "correct": 10,
+          "side": 1,
+          "motion": 9,
+          "macro_f1": 0.4949494949494949,
+          "wrong": 10,
+          "abstain": 0
+        }
+      ],
+      "cal": [
+        {
+          "n": 20,
+          "correct": 10,
+          "side": 3,
+          "motion": 7,
+          "macro_f1": 0.5561868686868687,
+          "wrong": 7,
+          "abstain": 3
+        },
+        {
+          "n": 20,
+          "correct": 10,
+          "side": 3,
+          "motion": 7,
+          "macro_f1": 0.5339646464646465,
+          "wrong": 8,
+          "abstain": 2
+        },
+        {
+          "n": 20,
+          "correct": 9,
+          "side": 3,
+          "motion": 6,
+          "macro_f1": 0.4528846153846154,
+          "wrong": 9,
+          "abstain": 2
+        }
+      ]
+    }
+  },
+  "usage": {
+    "calls": 490,
+    "input_tokens": 614762,
+    "output_tokens": 30650
+  },
+  "dev_queue": 33
+}

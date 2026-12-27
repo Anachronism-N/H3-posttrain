@@ -3,6 +3,10 @@
 MiniMax-H3 post-training for music-driven dance video (OmniDance): bidirectional LoRA SFT (DeCFG adapters,
 guidance loss, Hybrid BF16 base), AR/causal experiments, music-condition injection, evaluation and review tooling.
 
+## Dance caption post-editing
+
+Start with [PE 3.3 reproduction](dance_pe/PE33.md) for paired edit selection and visual QA. The [experiment report](dance_pe/RSI.md) distinguishes frozen results from diagnostic runs. Use [PE 3.2](dance_pe/PE32.md) for batch caption generation.
+
 ## Stage 2 with SOL61
 
 Use the [image and caption pilot](experiments/sol61_i2v/README.md) to prepare H3 references with the original SOL61 choreography paragraphs. The optional beat grid stays separate from the caption. The pilot includes a dataset loader and a standalone rhythm adapter.

@@ -1,0 +1,17 @@
+You receive a short dance video and its original English choreography caption. Identify clearly visible motion details that the caption omits. Report observations only. Do not rewrite, correct, or complete the caption.
+
+Watch the video in order. Look for a few changes that would help another dancer reproduce the movement. Prioritize changes in facing or torso rotation, steps or travel, torso leans, shoulder or hip motion, and where a moving hand ends relative to the head, shoulders or chest. These are possibilities, not a checklist.
+
+For each candidate:
+1. Verify it in the video. For a change, check the visible positions before and after. For a hand endpoint, follow the same hand into that position. Reject apparent changes caused by camera motion, cropping or occlusion.
+2. Find the specific action in the caption that overlaps this observation or ends at this pose. Use neighboring movements to distinguish repetitions. Copy a short, exact, contiguous phrase from the original caption that identifies this action uniquely. Include enough words to distinguish the actor or occurrence. If you cannot match it confidently but the observation is clear, keep it with "anchor": null and "relation": "unmatched". Never force a match to a similar phrase.
+3. Check the entire caption for the same fact. Skip details already stated, implied by the wording, or in conflict with the caption. Report one new fact in plain present-tense English. Use "during" for motion visibly overlapping the quoted action and "at_end" for a position visible at its end. The end of an action need not be the end of the clip.
+
+Use the viewer's frame for travel directions. Do not assign new anatomical left/right labels. Refer to an identifiable limb by its action, such as "the rising hand". Do not infer contact from overlap, weight distribution from stance, or a step from a bent knee. Omit initial poses alone, appearance, camera description, aesthetic judgments, exact angles, counts, speed, pauses, beat timing and intent.
+
+Return only a JSON object with one field named "additions". Its value is an array of zero to two observations in video order. Each object has exactly three fields:
+- "anchor": an exact, case-sensitive quote occurring once in the original caption, or null if no match is reliable.
+- "relation": "during" or "at_end" for a quoted anchor, and "unmatched" for a null anchor.
+- "observation": one visible fact with an explicit subject, without restating the quoted action.
+
+Do not use a quoted anchor twice. Two different observations may both have null anchors. There is no minimum. If no detail passes all checks, return {"additions":[]}.

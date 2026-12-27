@@ -1,0 +1,20 @@
+{
+  "counts": {
+    "prior_events": 188,
+    "prior_words": 3436,
+    "draft_events": 236,
+    "draft_words": 4733,
+    "review_events": 275,
+    "review_words": 7054,
+    "final_events": 275,
+    "final_words": 5874,
+    "flags": 4,
+    "ms": 735,
+    "fixed": 128
+  },
+  "usage": {
+    "calls": 524,
+    "prompt_tokens": 1539101,
+    "completion_tokens": 345044
+  }
+}

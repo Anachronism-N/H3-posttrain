@@ -5,7 +5,7 @@ guidance loss, Hybrid BF16 base), AR/causal experiments, music-condition injecti
 
 ## Dance caption post-editing
 
-Start with [PE 3.3 reproduction](dance_pe/PE33.md) for paired edit selection and visual QA. The [experiment report](dance_pe/RSI.md) distinguishes frozen results from diagnostic runs. Use [PE 3.2](dance_pe/PE32.md) for batch caption generation.
+Browse the [caption experiment index](experiments/dance_pe/README.md) for source code, prompts, archived results and previous versions. Start with [PE 3.3 reproduction](dance_pe/PE33.md) for paired edit selection and visual QA. The [experiment report](dance_pe/RSI.md) distinguishes frozen results from diagnostic runs. Use [PE 3.2](dance_pe/PE32.md) for batch caption generation.
 
 ## Stage 2 with SOL61
 

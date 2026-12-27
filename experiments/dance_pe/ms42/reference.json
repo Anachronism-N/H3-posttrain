@@ -1,0 +1,9 @@
+{
+  "events": 61285,
+  "exact_float_inclusive": 51025,
+  "clips": 1299,
+  "train": 649,
+  "val": 642,
+  "test": 8,
+  "max_abs_numeric_error": 3.410605131648481e-13
+}

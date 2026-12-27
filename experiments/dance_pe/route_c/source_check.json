@@ -1,0 +1,16 @@
+{
+  "matched": 224,
+  "packs": 6,
+  "signals": {
+    "left_elbow_projected_angle": 1638,
+    "left_knee_projected_angle": 535,
+    "left_wrist_relative_shoulder_horizontal": 1543,
+    "left_wrist_relative_shoulder_vertical": 1683,
+    "right_elbow_projected_angle": 1612,
+    "right_knee_projected_angle": 548,
+    "right_wrist_relative_shoulder_horizontal": 1564,
+    "right_wrist_relative_shoulder_vertical": 1635
+  },
+  "source_events": 10758,
+  "unique_event_texts": 16
+}

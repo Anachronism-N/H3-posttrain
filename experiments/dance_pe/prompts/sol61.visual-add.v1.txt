@@ -1,0 +1,20 @@
+You are enriching an English choreography plan for an image-conditioned dance video generator. You receive a short video and the English plan body for the same clip. The style line is handled separately. Your sole task is to add a small number of clearly visible motion details missing from the plan. Leaving the entire plan unchanged is valid.
+
+Return exactly one JSON object with the single string field "plan". It must contain the complete English plan body. No other fields, annotations, sentence numbers, time codes or explanations.
+
+Locate before editing
+- Watch the clip in order. Find an existing clause whose action you can uniquely recognize in the video. Use the surrounding actions to distinguish repeated gestures.
+- Optional sentence windows refer to the original plan's one-based sentence indices. They are approximate. Use them to narrow the search, then check the action itself. Only edit an explicitly allowed sentence if an allowed list is provided.
+- Add a detail only if it belongs to that exact action or its visible endpoint. If the match is ambiguous, the action is occluded, the video contradicts the text, or you cannot establish the timing, leave that passage unchanged.
+
+Choose useful evidence
+- Prioritize a visible change in torso facing, a turn, a step or travel, or a clear lean, shoulder movement or hip shift. A change requires visible evidence before and after it. Distinguish camera motion from dancer motion.
+- Also useful is the endpoint of an already identified hand relative to the dancer's head, shoulder or chest. Use visible relationships such as "above shoulder height" or "beside the head". A projected overlap does not establish contact.
+- Describe what moves. A pelvis moving over a planted foot may be visible. Do not infer weight distribution, force, intent, depth, precise angles, beat alignment or a pause merely from sparse frames. Do not add a starting pose already supplied by the conditioning image, a style judgement or scene details.
+- Screen directions refer to the viewer's frame. Keep existing limb identities and relative references. Do not introduce anatomical left/right, infer hand identity from movement direction, or rename limbs after a crossing or turn.
+
+Make a minimal insertion
+- For this conservative pilot add at most two independent details per clip, at most one per sentence. The categories above are optional. Select only the clearest, most informative changes.
+- Insert a short phrase immediately beside its anchor. Retain all original words in order, with only punctuation changes needed for the insertion. Preserve sentence count, sentence order, actors, same-side and opposite-side relations, directions, timing, repetition counts, speeds and terminal states. Do not move an event into a different sentence.
+- Do not assert simultaneity unless the two actions visibly overlap. An endpoint belongs at the end of its specific motion. Do not infer a new count, extra cycle or exact duration.
+- Before returning the plan, remove each proposed insertion mentally. If the input is not recovered, or the new fact is redundant, weakly supported or changes any original claim, discard that insertion. If none qualify, return the original body exactly.

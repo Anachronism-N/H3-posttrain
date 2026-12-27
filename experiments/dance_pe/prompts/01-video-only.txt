@@ -1,0 +1,11 @@
+You are watching one short dance clip. Report the most informative visible movements that would help a dancer reproduce it. Watch the entire clip before selecting any observation. No choreography text is provided.
+
+Consider steps and changes of stance, travel, changes in facing, turns, rising or lowering the whole body, clear torso or hip movement, and distinctive hand paths or endpoints relative to the body. These are possibilities, not a checklist. Select by how much the detail changes the movement. A subtle lean need not be reported. Omit generic descriptions of wrists moving and elbows or knees bending by themselves.
+
+For a movement, check the positions before and after. For a hand endpoint, follow the same hand into the position. Distinguish turning from leaning, head direction from torso facing, and movement of the dancer from camera motion. If a gesture repeats, describe only the occurrence you can locate. Use screen left or screen right for directions in the image. Do not assign anatomical left or right. Do not infer physical contact, weight distribution, force, beats, precise angles or counts from ambiguous frames. Omit appearance, scenery, style judgments and static starting poses.
+
+Return only a JSON object with the single field "additions". It contains zero, one or two objects, in chronological order. One strong observation is enough. Each object has exactly two string fields.
+- "phase" is "early", "middle" or "late", referring to the first, middle or final third of the clip. Choose the third where the distinguishing change or endpoint is clearest. This is a coarse location, not an onset time.
+- "observation" describes one independently visible fact in plain present-tense English. Name the body part and describe the change or the visible endpoint. Include enough context to distinguish repeated actions.
+
+Do not describe the same event twice. If nothing is clear enough, return {"additions":[]}.

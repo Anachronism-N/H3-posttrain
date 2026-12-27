@@ -1,0 +1,41 @@
+{
+  "stats": {
+    "old_events": 4773,
+    "old_changed": 28,
+    "reviewed": 56,
+    "reg_残留": 5,
+    "reg_修正": 12,
+    "reg_部分": 5,
+    "new_events": 186,
+    "new_changed": 149
+  },
+  "language": {
+    "clips": 31,
+    "lines": 729,
+    "old added detail": 9,
+    "old subject change": 143,
+    "old variant": 594,
+    "new added detail": 0,
+    "new subject change": 0,
+    "new variant": 36,
+    "gate added detail": 0,
+    "gate subject change": 0,
+    "gate variant": 26,
+    "stills": 33,
+    "visible two": 22,
+    "clear two": 9,
+    "visible one": 10,
+    "visible zero": 1
+  },
+  "free_edits": {
+    "fix": 303,
+    "uncertain": 3,
+    "keep": 18
+  },
+  "cost_estimate_cny": {
+    "baseline": 1.3267930999999995,
+    "data": 1.5876178000000032,
+    "fresh": 0.10373080000000001
+  },
+  "calls": 1226
+}

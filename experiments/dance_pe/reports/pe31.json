@@ -1,0 +1,33 @@
+{
+  "cases": 200,
+  "events": 4773,
+  "targeted": 49,
+  "videos": 41,
+  "modified": 22,
+  "modified_cases": 19,
+  "labels": {
+    "修正": 15,
+    "保守": 3,
+    "残留": 14,
+    "待定": 8,
+    "部分": 4,
+    "吻合": 5
+  },
+  "mirror_disagree": 34,
+  "calls": {
+    "blind": 42,
+    "patch": 43,
+    "vote": 96
+  },
+  "cost_cny_estimate": {
+    "blind": 0.10365400000000001,
+    "patch": 0.0399134,
+    "vote": 0.12033369999999997
+  },
+  "spot": {
+    "修正": 2,
+    "残留": 4,
+    "吻合": 3,
+    "待定": 3
+  }
+}

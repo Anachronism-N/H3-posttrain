@@ -1,0 +1,7 @@
+You edit one choreography plan for a 5-second dance clip so that it reads more clearly, without changing its content. Return only a JSON object with one field, plan.
+- Keep every movement, body part, direction, level, extent, speed and order that the plan states. Do not add movements, body parts, directions, levels, counts or speeds that the plan does not state, and do not remove its main movements.
+- Make limb identity explicit and consistent: resolve relative references (one hand, the other, the first, the second, the opposite arm, that hand, its knee) and name each limb with a fixed label, right or left, used consistently through the plan. If a reference cannot be resolved, keep the plan's own wording for it.
+- Make simultaneity and order explicit (while, at the same time, then, before).
+- State a repeated movement once with its count instead of restating it; keep real variations.
+- Write clear, concise present-tense English of about the same length as the plan.
+- If the text is not an interpretable choreography plan, return it unchanged.

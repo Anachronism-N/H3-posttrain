@@ -1,0 +1,65 @@
+[
+  {
+    "k": 0,
+    "chars": 91.5,
+    "hit": 1,
+    "frames": 0,
+    "one": null,
+    "two": null,
+    "zero": null
+  },
+  {
+    "k": 1,
+    "chars": 102.1,
+    "hit": 1,
+    "frames": 0,
+    "one": null,
+    "two": null,
+    "zero": null
+  },
+  {
+    "k": 2,
+    "chars": 106.5,
+    "hit": 11,
+    "frames": 21,
+    "one": 704,
+    "two": 1041,
+    "zero": 0
+  },
+  {
+    "k": 3,
+    "chars": 119.3,
+    "hit": 18,
+    "frames": 41,
+    "one": 0,
+    "two": 497,
+    "zero": 0
+  },
+  {
+    "k": 4,
+    "chars": 133.3,
+    "hit": 18,
+    "frames": 81,
+    "one": 0,
+    "two": 0,
+    "zero": 0
+  },
+  {
+    "k": 5,
+    "chars": 79.8,
+    "hit": 11,
+    "frames": 51.4,
+    "one": 274,
+    "two": 348,
+    "zero": 220
+  },
+  {
+    "k": 6,
+    "chars": 100.2,
+    "hit": 17,
+    "frames": 81,
+    "one": 0,
+    "two": 0,
+    "zero": 0
+  }
+]

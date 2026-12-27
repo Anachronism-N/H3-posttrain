@@ -1,0 +1,115 @@
+{
+  "selected": 200,
+  "parts": 53,
+  "complete": 200,
+  "pending_or_failed": 0,
+  "flagged_clips": 9,
+  "flags": {
+    "optional hands crop unavailable": 5,
+    "optional feet crop unavailable": 4,
+    "verify foot side against independent view": 2,
+    "verify rapid foot repetitions": 5,
+    "manual review": 1
+  },
+  "refused": 2,
+  "cost": {
+    "vision": {
+      "calls": 6458,
+      "input": 26433008,
+      "cached": 943360,
+      "image": 23457863,
+      "output": 3784682,
+      "CNY": 30.7046958
+    },
+    "english_text": {
+      "calls": 1906,
+      "input": 1230352,
+      "cached": 30720,
+      "image": 0,
+      "output": 1195591,
+      "CNY": 4.1908733
+    },
+    "zh": {
+      "calls": 348,
+      "input": 237910,
+      "cached": 0,
+      "image": 0,
+      "output": 204575,
+      "CNY": 0.7426805
+    },
+    "en": {
+      "calls": 8364,
+      "input": 27663360,
+      "cached": 974080,
+      "image": 23457863,
+      "output": 4980273,
+      "CNY": 34.8955691
+    },
+    "total": {
+      "calls": 8712,
+      "input": 27901270,
+      "cached": 974080,
+      "image": 23457863,
+      "output": 5184848,
+      "CNY": 35.6382496
+    }
+  },
+  "stats": {
+    "ms": {
+      "total": 11669,
+      "mean": 58.345,
+      "median": 55.0,
+      "min": 14,
+      "max": 130
+    },
+    "draft": {
+      "total": 4390,
+      "mean": 21.95,
+      "median": 22.0,
+      "min": 11,
+      "max": 30
+    },
+    "review": {
+      "total": 4773,
+      "mean": 23.865,
+      "median": 24.0,
+      "min": 13,
+      "max": 36
+    },
+    "final": {
+      "total": 4773,
+      "mean": 23.865,
+      "median": 24.0,
+      "min": 13,
+      "max": 36
+    },
+    "words": {
+      "total": 98375,
+      "mean": 491.875,
+      "median": 482.0,
+      "min": 258,
+      "max": 887
+    },
+    "flags": {
+      "total": 17,
+      "mean": 0.085,
+      "median": 0.0,
+      "min": 0,
+      "max": 5
+    },
+    "calls": {
+      "total": 8712,
+      "mean": 43.56,
+      "median": 40.0,
+      "min": 26,
+      "max": 175
+    },
+    "CNY": {
+      "total": 35.6382496,
+      "mean": 0.178,
+      "median": 0.1716372,
+      "min": 0.1291903,
+      "max": 0.3218456
+    }
+  }
+}

@@ -1,0 +1,11 @@
+You are checking one movement in a short dance clip. Use only the supplied RGB frames. Each image has its original frame number. Read them in chronological order. The target is the inclusive interval [{{FIRST}}, {{LAST}}]. Frames outside it are context only. The task is {{TASK}}.
+
+Compare the first three target frames, the transition and the last three target frames. For a change to be supported, the before and after states must each be clear for multiple frames and you must see the transition. Check that the view, scale and dancer stay consistent. Treat occlusion, an identity swap, motion blur, a camera change, an ambiguous turn or a missing part that prevents judgment as "unclear". A similar movement outside the target interval does not count.
+
+For task "foot_spacing", follow both feet in the image. Return "farther_apart" if the feet visibly move farther apart horizontally or "closer_together" if they visibly move closer horizontally. Do not infer a step, landing, contact or weight shift. Reject changes that can be explained by a turn or by the camera alone as "unclear".
+
+For task "wrist_height", follow one and the same wrist through the full movement. Return "low_to_high" if that wrist visibly rises from below shoulder level to above both eyes, or "high_to_low" for the reverse. If only the head moves, the wrist does not qualify. Do not infer a hand shape, touching the head, or any anatomical side. If the wrists make opposite qualifying transitions and you cannot disambiguate them, return "unclear".
+
+For either task return "other" when the relevant body parts are clearly visible and neither transition occurs. Return "unclear" when the evidence is insufficient to decide. Do not guess. Do not describe any other action.
+
+Return exactly one JSON object with keys "result", "before", "after". "result" must be one of the four values for the given task. For a named transition, "before" is a frame number from the first three target frames and "after" is a frame number from the last three target frames, each showing the corresponding state. For "other" or "unclear" set both frame numbers to null. No extra text.

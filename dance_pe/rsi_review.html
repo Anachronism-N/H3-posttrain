@@ -1,0 +1,36 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>舞蹈编舞 · RSI 留出复核</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f5f0;color:#142f32;font:16px/1.55 system-ui,sans-serif}
+main{max-width:1180px;margin:auto;padding:24px}h1{font-size:28px;margin:0}h2{font-size:19px;margin:0 0 8px}small,footer{color:#50676b}b{color:#007469}section,.cards,nav,header{display:flex;flex-wrap:wrap;gap:12px}
+header{align-items:center;justify-content:space-between}article,.cards div{padding:15px 18px;border:1px solid #d6e1da;background:white;border-radius:12px}
+.cards div{flex:1;min-width:190px}.cards{margin:17px 0}.cards strong{font-size:25px;display:block}
+button,select,a{font:inherit;color:inherit;cursor:pointer;padding:6px 9px;border:1px solid #b5c8c4;border-radius:8px;background:white;text-decoration:none}
+nav{gap:7px;margin:13px 0}aside{flex:1 1 300px;max-width:385px;padding:13px;border-radius:14px;background:#143338;color:white;align-self:start}aside button{background:#214549;border-color:#426568}
+video{width:100%;height:min(55vh,530px);background:#0a1c22}#body{flex:2 1 410px;display:grid;gap:10px;align-content:start}p{margin:6px 0;font-size:17px}article.mark{background:#e2f5ee;border-color:#91cfbc}article.bad{background:#fff3e7;border-color:#deb58a}footer{margin-top:20px;font-size:14px}
+</style><main>
+<header><h1>舞蹈编舞 · RSI 留出复核</h1><small>16 fps　/　英文动作　/　画面左右</small></header>
+<div class="cards" id="cards"></div>
+<nav><select id="group"><option value="side">左右 · 留出</option><option value="motion">升降 · 留出</option><option value="test">改写 · 留出</option><option value="edit">策略采纳 · 留出</option><option value="dev">改写 · 开发</option><option value="cal">改写 · 校准</option></select><select id="pick"></select><button id="prev">上一条</button><button id="next">下一条</button><a href="edit_review.csv">改写 CSV</a><a href="skill_review.csv">问答 CSV</a></nav>
+<section><aside><video muted controls playsinline id="video"></video><nav><button id="back">− 帧</button><button id="forward">+ 帧</button><button id="loop">区间循环</button><button id="full">整段</button><span id="clock"></span></nav></aside><div id="body"></div></section>
+<footer>改写对照中，A 固定展示 PE 3.2，B 为自由改稿。逐帧复核时随机隐藏版本，页面已还原。偏好仅比较两句的分歧。T 表示并列或两句都有错，U 表示证据不足。问答参照由姿态筛选，候选技能未通过整体验收。<br>单次判断用 Qwen3.8 Flash，改写复核为助手查看原视频。所有结果均为开发实验。</footer></main>
+<script>
+const [pairs,qa,stats]=PAYLOAD,$=x=>document.getElementById(x),v=$('video'),pick=$('pick'),g=$('group'),t=stats.skill.test,p=stats.pairs.test;
+for(let [title,val]of [['左右题 · 原版 → 候选',t.base.side+' → '+t.shadow.side+' / '+qa.filter(r=>r.task==='side').length],['升降题 · 原版 → 候选',t.base.motion+' → '+t.shadow.motion+' / '+qa.filter(r=>r.task==='motion').length],['改写策略 · 改善 / 退化 / 待定',[p.evolved.wins,p.evolved.harm,p.evolved.unclear].join(' / ')],['留出 · 两次裁判一致',p.order_agreement+' / '+p.keep.n]]){let d=document.createElement('div'),s=document.createElement('strong');s.textContent=val;d.append(title,s);$('cards').append(d)}
+let pool,r,loop=false;
+function jump(i){v.pause();v.currentTime=(Math.max(0,Math.min(80,i))+.18)/16}
+function card(title,content,cls=''){let el=document.createElement('article'),h=document.createElement('b'),c=document.createElement('p');h.textContent=title;c.textContent=content;el.className=cls;el.append(h,c);$('body').append(el)}
+const z={left:'画面左肩',right:'画面右肩',up:'两腕上移',down:'两腕下移',unknown:'不确定'}
+function show(i){if(!pool.length){$('body').textContent='此分组无样本';v.pause();return}
+pick.selectedIndex=(i+pool.length)%pool.length;r=pool[pick.selectedIndex];loop=false;v.pause();v.onloadedmetadata=()=>jump(r.a);v.src='../PE200/media/'+r.id+'.mp4';$('body').replaceChildren()
+let h=document.createElement('h2');h.textContent='#'+r.n+'　F'+r.a+'–'+r.b+'　'+(r.a/16).toFixed(3)+'–'+((r.b+1)/16).toFixed(3)+' s';$('body').append(h)
+if(r.task){card('任务',r.task==='side'?'更高的手腕连接着起始时画面哪一边的肩膀？':'从首帧到末帧，双腕相对肩膀的共同运动方向是什么？')
+card('姿态弱标签',z[r.target]);card('原版回答',z[r.base],r.base===r.target?'mark':'bad');card('开发集最佳候选回答',z[r.new]+' · '+r.evidence,r.new===r.target?'mark':'bad');card('候选技能 · 仅诊断',stats.skill.lock.dev_shadow)}
+else{card('逐帧复核　'+r.y,r.note);card('A　PE 3.2',r.original,r.y==='A'?'mark':'');card('B　自由改稿',r.candidate,r.y==='B'?'mark':'');card('Qwen 调换顺序后的两次选择',r.votes.split('').join(' / '));card('四轮后的策略选择',r.evolved==='B'?'采用 B':'保留 A',r.evolved===r.y?'mark':('AB'.includes(r.y)?'bad':''))}
+}
+function fill(){pool=['side','motion'].includes(g.value)?qa.filter(r=>r.task===g.value):pairs.filter(r=>g.value==='edit'?r.evolved==='B'&&r.split==='test':r.split===g.value);pick.replaceChildren(...pool.map((r,i)=>new Option('#'+r.n+'　F'+r.a+'–'+r.b,i)));show(0)}
+pick.onchange=()=>show(pick.selectedIndex);g.onchange=fill;$('next').onclick=()=>show(pick.selectedIndex+1);$('prev').onclick=()=>show(pick.selectedIndex-1)
+$('back').onclick=()=>{loop=false;jump(Math.floor(v.currentTime*16)-1)};$('forward').onclick=()=>{loop=false;jump(Math.floor(v.currentTime*16)+1)}
+$('loop').onclick=()=>{loop=true;jump(r.a);v.playbackRate=.35;v.play()};$('full').onclick=()=>{loop=false;jump(0);v.playbackRate=.7;v.play()}
+function tick(){let f=Math.floor(v.currentTime*16);$('clock').textContent='F'+Math.min(80,f);if(loop&&!v.seeking&&!v.paused&&f>r.b)v.currentTime=(r.a+.1)/16;requestAnimationFrame(tick)}
+v.onended=()=>{if(loop){jump(r.a);v.play()}};fill();tick()
+</script></html>

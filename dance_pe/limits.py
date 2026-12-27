@@ -129,32 +129,6 @@ Return only {"lines":[[id,"new instruction"]]} with the supplied ids. """+encode
     return events
 
 
-def recover(folder,events,frames):
-    from .vision import view
-    from .model import InspectionError
-    for e in events:
-        if not e.get('unresolved'):continue
-        a,b=e['f']
-        prompt=f"""Describe only the key visible pose or movement within F{a}..F{b}.
-The numbered frames just before and after provide context to tell directions apart.
-Describe clearly visible arm positions and the leg path jointly in one short English imperative
-dance instruction. If knees or ankles overlap avoid assigning which one is behind or touching
-the floor. Omit heel, toe and finger detail unless unmistakable. No guesses about pressure, weight,
-floor contact, palm facing or relative depth. Screen-left and screen-right are viewer directions.
-Do not mention the camera, frames or clothing. Return {{"text":"..."}}."""
-        def validate(r):
-            t=sentence(r['text'])
-            if flags(t) or re.search(r'\b(ground|floor|flat|plant\w*|contact|clasp|press|weight)\b',t,re.I):
-                raise ValueError('Only visible positions. Use screen-side names. Omit ground contact.')
-            return t
-        try:
-            t=ask(folder,'recover'+str(a),prompt,view(frames,a-2,b+2,width=445),validate,True)
-        except (ValueError,InspectionError):
-            continue
-        e.update(text=t,reason='residual uncertainty',unresolved=False,limited=True)
-    return events
-
-
 def foot_review_flags(event, notes):
     """Surface contradictory lift descriptions without treating any view as ground truth."""
     a,b=event['f']

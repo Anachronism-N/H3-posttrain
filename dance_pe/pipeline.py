@@ -3,6 +3,7 @@ from pathlib import Path
 import json
 import numpy as np
 from .model import ask,save,encode
+from .execution import ordered, POLICY
 from .vision import view,observed,interval,sentence
 from .motion import analyze,english,region
 
@@ -48,15 +49,15 @@ or back is visible. State the first frame of returning to face the viewer when c
 
 
 def local(frames,folder,xy,hints):
-    evidence=[]
-    for k,a,b in windows(hints):
+    def inspect(item):
+        k,a,b=item
         box=region(xy,a,b,k)
         w=min(460,round(620*(box[2]-box[0])/(box[3]-box[1])))
         images=view(frames,a,b,box,max(200,w))
         q=LOCAL+TASKS[k]+f' Range F{a} to F{b}.'
         data=ask(folder,f'crop-{k}-{a}-{b}',q,images,lambda x:observed(x,a,b))
-        evidence.extend(dict(e,region=k,box=box) for e in data)
-    return evidence
+        return [dict(e,region=k,box=box) for e in data]
+    return [e for group in ordered(inspect, windows(hints)) for e in group]
 
 
 def overlap(f,a,b):
@@ -106,13 +107,12 @@ def sequence(x,a,b):
 
 
 def draft(frames,folder,ms,notes,details,hints):
-    events=[]
-    for a in [0,27,54]:
+    def window(a):
         b=a+26
         data=cues(ms,notes,details,hints,a,b)
         q=SYNTH+f' Cover exactly F{a}..F{b}.\n'+encode(data)
-        events+=ask(folder,'draft'+str(a),q,view(frames,a-2,b+2,width=352),lambda x:sequence(x,a,b),True)
-    return events
+        return ask(folder,'draft'+str(a),q,view(frames,a-2,b+2,width=352),lambda x:sequence(x,a,b),True)
+    return [e for group in ordered(window, [0,27,54]) for e in group]
 
 
 def generate(row,p,folder,frames,notes,phase):
@@ -162,13 +162,12 @@ Return {"events":[{"f":[first,last],"text":"Precise instruction."}],"changes":["
 
 
 def review(frames,folder,events,details,hints):
-    verified=[]
-    for group in blocks(events):
+    def inspect(group):
         a,b=group[0]['f'][0],group[-1]['f'][1]
         local=[[e['f'],e['region'],e['text']]for e in intersect(details,a,b)]
         q=AUDIT+f'\nTarget F{a}..F{b}. '+encode(dict(draft=group,local=local))
-        verified+=ask(folder,'review'+str(a),q,view(frames,a-2,b+2,width=407),lambda x:sequence(x,a,b),True)
-    return verified
+        return ask(folder,'review'+str(a),q,view(frames,a-2,b+2,width=407),lambda x:sequence(x,a,b),True)
+    return [e for group in ordered(inspect, blocks(events)) for e in group]
 
 
 def finish(row,folder,frames,events,ms,notes,details,hints,xy,phase):
@@ -184,29 +183,59 @@ def release(row,folder,frames,result,ms,notes,details,hints,xy,phase):
     from .model import NAME
     focus=probe(frames,folder,xy,hints)
     save(folder/'focus.json',focus)
-    micro=stills(frames,folder,xy,hints)
+    evidence=phase in ('check34','translate34')
+    guarded=evidence or phase in ('check32','translate32')
+    micro=stills(frames,folder,xy,hints,guarded=True) if guarded else stills(frames,folder,xy,hints)
     save(folder/'stills.json',micro)
     focus+=micro
     clean=polish(folder,result,focus,hints)
     save(folder/'polished.json',clean)
-    clean=proofread(folder,clean,micro)
+    if guarded:
+        from .detail_guard import language,restrict_flow
+        suggestions=language(folder,clean)
+        clean=[dict(f=e['f'],text=restrict_flow(e['text'],t))
+               for e,t in zip(clean,suggestions,strict=True)]
+    else:
+        clean=proofread(folder,clean,micro)
     save(folder/'flow.json',clean)
     clean=patch(folder,clean,result,micro)
     save(folder/'repaired.json',clean)
     clean=reobserve(frames,folder,xy,hints,clean,micro)
-    from .limits import limit,last_pass,recover,foot_review_flags
+    from .limits import limit,last_pass,foot_review_flags
     save(folder/'prelimit.json',clean)
-    clean=last_pass(folder,limit(folder,clean,xy),xy)
-    clean=recover(folder,clean,frames)
+    from .fidelity import prepare,verify,finish_checks,motion_checks
+    raw=json.loads((folder/'english.json').read_text())
+    pre=[e.copy() for e in clean]
+    clean=last_pass(folder,limit(folder,[e.copy()for e in clean],xy),xy)
+    clean=prepare(folder,clean,raw,result,pre)
+    save(folder/'base.json',clean)
+    clean=verify(folder,frames,xy,clean,result)
+    clean=finish_checks(folder,clean,raw,result,xy)
+    clean=motion_checks(folder,frames,xy,clean)
+    from .grounding import check
+    clean=check(folder,frames,xy,clean,result,raw)
+    if guarded:
+        from .safe_edit import check as phase_check
+        clean,log=phase_check(clean,xy,result,raw,json.loads((folder/'polished.json').read_text()),
+                              json.loads((folder/'flow.json').read_text()),micro)
+        save(folder/'phases.json',log)
+    if evidence:
+        from . import evidence_guard
+        save(folder/'proposal32.json',clean)
+        clean=evidence_guard.check(folder,frames,clean,xy,result,raw,prune=POLICY.get().prune)
     save(folder/'limited.json',clean)
-    if phase=='translate':
+    if phase in ('translate','translate32','translate34'):
         save(folder/'zh.json',translate(folder,clean))
     for e in clean:
         e['flags']=flags(e["text"])+foot_review_flags(e,notes)
+        e['flags'].extend(e.get('evidence_review',[]))
+        if e.get('needs_review'):e['flags'].append('grounding review')
+        if e.get('audit_missing'):e['flags'].append('visual correction unverified')
         if e.get('unresolved'):e['flags'].append('manual review')
         for field,items in [('motion',ms),('blind',notes),('crops',details),('checks',focus)]:
             e[field]=[r.get('id',i) for i,r in enumerate(items) if overlaps(e,r)]
         if any(focus[i]['fact']=='unavailable' for i in e['checks']):
             e['flags'].append('optional check unavailable')
     return dict(id=row['id'],split=row['split'],fps=16,model=NAME,video_sha256=row['video_sha256'],
-                pose_sha256=row['pose_sha256'],caption=' '.join(e['text'] for e in clean),events=clean)
+                pose_sha256=row['pose_sha256'],caption=' '.join(e['text'] for e in clean if e.get('include_in_caption',True)),events=clean,
+                **({'pe':'3.4'} if evidence else {}))

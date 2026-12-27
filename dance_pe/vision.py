@@ -5,10 +5,11 @@ import re
 import subprocess
 from PIL import Image, ImageDraw
 from .model import ask
+from .execution import ordered
 
 
 def decode(path):
-    raw=subprocess.check_output([os.environ.get('FFMPEG','ffmpeg'),'-v','error','-xerror','-i',str(path),
+    raw=subprocess.check_output([os.environ.get('FFMPEG','ffmpeg'),'-nostdin','-v','error','-xerror','-i',str(path),
            '-map','0:v:0','-an','-vf','fps=16','-frames:v','82','-pix_fmt','rgb24','-f','rawvideo','-'])
     n=704*1280*3
     if len(raw)!=81*n:
@@ -67,9 +68,8 @@ their bounds to it. Do not force a new change if a pose continues. """
 
 
 def observe(frames,folder):
-    notes=[]
-    for a in range(0,81,9):
+    def window(a):
         b=a+8
         q=BLIND+f'Requested interval F{a} through F{b}.'
-        notes+=ask(folder,f'watch{a:02}',q,view(frames,a-2,b+2),lambda x:observed(x,a,b))
-    return notes
+        return ask(folder,f'watch{a:02}',q,view(frames,a-2,b+2),lambda x:observed(x,a,b))
+    return [e for group in ordered(window, range(0,81,9)) for e in group]

@@ -54,7 +54,7 @@ Return {{"fact":"..."}}. """+QUESTIONS[k]
     return results
 
 
-def stills(frames,folder,xy,hints):
+def stills(frames,folder,xy,hints,guarded=False):
     # Resolve projection ambiguities with a single full-resolution frame, no pose prompt.
     import numpy as np
     observations=[]
@@ -78,6 +78,10 @@ Do not assign an invisible hand a location."""
             task="""What is the visible shape of the two index fingers? Are their tips separated by
 a visible gap, visually aligned or overlapping? No claim of actual touch or pressure."""
         else:
+            continue
+        if guarded and k=='hands':
+            from .detail_guard import guarded_still
+            observations.append(guarded_still(folder,frames,xy,t))
             continue
         box=region(xy,t,t,k)
         q='One dance still. '+task+' Use screen coordinates. Return {"fact":"short English description"}.'

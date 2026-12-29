@@ -1,7 +1,8 @@
 """Extract large excursions of torso-normalized joint signals on valid runs."""
 
-import numpy as np
 import itertools
+
+import numpy as np
 
 
 def extremes(y, threshold):

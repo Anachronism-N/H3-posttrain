@@ -13,3 +13,4 @@ __pycache__/
 
 # Local SOL61 media, captions and rhythm sidecars
 .sol61-i2v/
+.dance-fast-runs/

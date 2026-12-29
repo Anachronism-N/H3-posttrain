@@ -6,10 +6,11 @@ import re
 from ..generate import SKILLS, request
 
 # Directions describe paths, not which arm is moving. Never convert anatomy by x.
+MAX_EVENTS = 12
 ACTIONS = (
     "arm_up arm_down arm_sweep arms_open arms_close arms_cross arm_bend "
     "leg_up leg_down kick feet_open feet_close step cross_step jump "
-    "turn lean sway dip rise hold other"
+    "turn lean sway dip rise hold travel other"
 ).split()
 TARGETS = (
     "overhead head shoulder chest hip low to_left to_right front back profile ?".split()
@@ -28,7 +29,9 @@ def prompts():
     )
     common = (SKILLS / "fixed_events.md").read_text() + vocab
     return {
-        k: common + "\n" + (SKILLS / f"fixed_{k}.md").read_text()
+        k: common
+        + "\n"
+        + (SKILLS / f"fixed_{k}.md").read_text().replace("{limit}", str(MAX_EVENTS))
         for k in ("video", "text")
     }
 
@@ -40,7 +43,7 @@ def decode(obj, *, frames=None, caption=None):
     if not isinstance(obj, dict) or set(obj) != {"events"}:
         raise ValueError("Expected one event list")
     rows = obj["events"]
-    if not isinstance(rows, list) or len(rows) > 8:
+    if not isinstance(rows, list) or len(rows) > MAX_EVENTS:
         raise ValueError("Invalid number of events")
     events = []
     for row in rows:
@@ -85,8 +88,10 @@ def decode(obj, *, frames=None, caption=None):
                     path, evidence, re.IGNORECASE
                 ):
                     target = "?"
-        if action in ("turn", "lean", "sway", "rise", "dip", "jump", "hold"):
+        if action in ("turn", "lean", "sway", "rise", "dip", "jump", "hold", "travel"):
             screen = "?"
+        if action == "travel" and target not in ("to_left", "to_right"):
+            target = "?"
         if action == "turn" and target not in ("front", "back", "profile"):
             target = "?"
         event = dict(

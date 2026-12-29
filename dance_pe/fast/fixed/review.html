@@ -21,14 +21,16 @@ summary{cursor:pointer}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:14px
 <section><img alt="舞者采样帧" id="pic"><input aria-label="原始帧号" type="range" id="bar" min="0" step="1">
 <footer><button id="play">播放</button><span id="clock"></span></footer></section>
 <div><div class="pair"><article><h2>A</h2><p id="A" lang="en"></p></article><article><h2>B</h2><p id="B" lang="en"></p></article></div>
-<p>哪个版本更准确地保留了主要动作、顺序和收尾？</p>
-<nav id="votes"></nav><small>看不清的细节无需猜测。建议先做选择，再展开自动分析。</small>
+<p>哪个版本更适合复现这段编舞？核对主动作、顺序、收尾、手指和手腕、脚步支撑及整体移动。看不清的细节无需猜测。</p>
+<nav id="votes"></nav><small>先完成全组盲审，再展开分析。看过本条分析后重新投票将标为非盲审。</small>
+<p><label>可选备注 <input id="comment" placeholder="记录有争议的动作和时间" maxlength="500"></label></p>
 <details id="more"><summary>核查动作、证据和版本</summary><pre id="audit"></pre></details>
+<div id="zoom"></div>
 </div></main>
 <header id="note"><small id="status"></small><button id="download">导出盲审记录</button></header>
 <script>
 const rows=/*REPORT*/;
-const el=id=>document.getElementById(id), votes=new Map(), opened=new Set(), buttons=[];
+const el=id=>document.getElementById(id), votes=new Map(), opened=new Set(), comments=new Map(), buttons=[];
 let i=0,j=0,timer=null;
 function frame(n){
   const row=rows[i],f=row.frames[n];
@@ -49,31 +51,55 @@ function update(){
 }
 for(const label of ['A 更好','B 更好','相当','无法判断']){
   const b=document.createElement('button');b.textContent=label;buttons.push(b);el('votes').append(b);
-  b.onclick=()=>{votes.set(i,{choice:label,blind:!opened.has(i)});update()};
+  b.onclick=()=>{votes.set(i,{choice:label,blind:!opened.has(i)&&!el('more').open});update()};
 }
+el('comment').oninput=()=>comments.set(i,el('comment').value);
 function render(n){
+  if(el('more').open)opened.add(i);
   stop();i=(n+rows.length)%rows.length;const r=rows[i];el('jump').value=i;el('more').open=false;
+  el('comment').value=comments.get(i)||'';
   el('bar').max=r.frames.length-1;frame(0);update();
   el('meta').textContent=r.id+' · '+r.frames.length+' 张观察帧 · 5 秒 · 仅供内部核查';
   const describe=e=>[e.action,e.target,e.screen].filter(t=>t!=='?').join(' / ')+' · '+e.evidence;
+  const topics={hands:'手部细节',support:'脚步支撑',travel:'整体移动',other:'其他重要动作'};
+  const signs={supported:'有依据',contradicted:'冲突',omitted:'可能遗漏',unclear:'无法确认'};
   const lines=['视频观察 · 帧号 / 骨骼佐证状态',...r.refs.map((e,h)=>'#'+(h+1)+' F'+e.start+'–'+e.end+' ['+r.checks[h]+'] '+describe(e))];
   r.sides.forEach((s,h)=>{
     const label=h?'B':'A';el(label).textContent=s.caption;
     lines.push('',label+' · '+s.name);
     if(s.invalid){lines.push('解析无效 '+s.invalid);return}
     if(s.f1===null){lines.push('无可比参考事件');return}
+    const m=s.attributes;
     lines.push('有序 F1 '+s.f1.toFixed(3)+' · 时序损失 '+s.order_loss+' · 空间损失 '+s.spatial_loss,
+      '概念 F1 '+m.concept_f1.toFixed(3)+' · 顺序 '+m.order_hits+'/'+m.order_refs+' · 方向 '+m.direction_hits+'/'+m.direction_refs+'（分母为 0 时不可评）',
       '按动作类别未覆盖的参考序号 '+(s.missing_actions.map(x=>'#'+(x+1)).join(' ')||'无'));
     if(s.missed_pose.length)lines.push('骨骼大幅变化待核查 '+s.missed_pose.join(' / '));
     s.events.forEach((e,k)=>{let p=s.pairs.find(x=>x[1]===k);lines.push('阶段 '+e.phase+' → '+(p?'#'+(p[0]+1):'未对齐')+' · '+describe(e))});
   });
+  if(r.flags.includes('reference_sensitive'))lines.push('去掉参考中没有的额外动作后，原有优势可能消失。程序弃权，请看画面。');
+  if(r.flags.includes('at_limit'))lines.push('动作数量达到提取上限，核对遗漏。');
+  for(const [topic,w] of Object.entries(r.windows))lines.push('姿态复核窗口 · '+topics[topic]+' F'+w.start+'–'+w.end);
+  if(r.audit.invalid)lines.push('开放复核失败 · '+r.audit.invalid);
+  if(r.audit.checks){
+    lines.push('','独立画面复核 · 仅供核查，不计入分数');
+    for(const [t,q] of Object.entries(r.audit.checks)){
+      lines.push(topics[t]+' · '+(q.start===null?'无法确认':'F'+q.start+'–'+q.end+' '+q.fact));
+      r.sides.forEach((s,h)=>{const v=q[s.name];lines.push((h?'B':'A')+' · '+signs[v.status]+' '+v.quote)});
+    }
+  }
+  el('zoom').replaceChildren();
+  for(const [f,src] of Object.entries(r.zoom)){
+    const d=document.createElement('details'),l=document.createElement('summary'),im=document.createElement('img');
+    l.textContent='F'+f+' 同帧手部放大';im.alt=l.textContent;im.src='data:image/jpeg;base64,'+src;
+    d.append(l,im);el('zoom').append(d);
+  }
   lines.push('','未对齐的事件需要回看原视频。骨骼只提供正向佐证。');el('audit').textContent=lines.join('\n');
 }
 el('more').ontoggle=()=>{if(el('more').open)opened.add(i)};
 rows.forEach((r,n)=>el('jump').add(new Option((n+1)+' / '+rows.length,n)));
 el('jump').onchange=e=>render(+e.target.value);el('prev').onclick=()=>render(i-1);el('next').onclick=()=>render(i+1);
 el('download').onclick=()=>{
- const out=rows.map((r,n)=>({id:r.id,A:r.sides[0].name,B:r.sides[1].name,...votes.get(n)}));
+ const out=rows.map((r,n)=>({id:r.id,review_id:r.review_id,A:r.sides[0].name,B:r.sides[1].name,comment:comments.get(n)||'',...votes.get(n)}));
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(out,null,2)],{type:'application/json'}));a.download='votes.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
 };
 render(0);

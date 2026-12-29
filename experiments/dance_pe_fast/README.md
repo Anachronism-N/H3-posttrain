@@ -1,10 +1,10 @@
 # PE-Fast v2｜舞蹈 Caption 生成与 RSI
 
-[代码](../../dance_pe/fast) · [R5 生成提示词](skills/caption/r5.md) · [固定 Judge](skills/judge.md) · [动作解析提示词](skills/parser.md) · [实验结果](reports/benchmark.md)
+[代码](../../dance_pe/fast) · [R5 生成提示词](skills/caption/r5.md) · [独立画面复核](skills/open_review.md) · [分项指标与验证](reports/hybrid.md) · [历史实验](reports/benchmark.md)
 
 ## 推荐的低成本试验
 
-[固定动作证据，复用已有 R5 对照 20 条开发视频](fixed.md)。每条原视频只建立一次盲观察，Caption 单独按文本抽取，程序核对时序和空间并用完整骨骼佐证。新入口为 `python3 -m dance_pe.fast.fixed`。以下命令保留旧版采帧与六维评估，供复现。
+[先用现有 R0 与 R5 校准 20 条开发视频](fixed.md)。固定观察用于比较可核对的动作，默认追加 4 次匿名画面复核，查看手部、支撑、移动及其他未覆盖的细节。运行 `python3 -m dance_pe.fast.fixed` 生成对照，再用 `python3 -m dance_pe.fast.fixed.calibrate` 检查与盲审的一致性。下文保留[旧六维 Judge](skills/judge.md)、[历史解析器](skills/parser.md)与回放命令，供复现。
 
 ## 单条生成
 

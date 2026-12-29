@@ -28,7 +28,15 @@ class InvalidObservation(ValueError):
 
 
 def request(
-    prompt, validate, cache, folder=None, frames=(), *, text_only=False, fixed=False
+    prompt,
+    validate,
+    cache,
+    folder=None,
+    frames=(),
+    *,
+    text_only=False,
+    fixed=False,
+    detail_jpegs=None,
 ):
     endpoint = os.environ["PE_BASE_URL"].rstrip("/") + "/chat/completions"
     model = os.environ["PE_MODEL"]
@@ -36,7 +44,12 @@ def request(
     for n in frames:
         if type(n) != int or not 0 <= n <= 80:
             raise ValueError("Invalid frame index")
-        encoded = base64.b64encode((folder / f"{n}.jpg").read_bytes()).decode()
+        image = (
+            detail_jpegs[n]
+            if detail_jpegs and n in detail_jpegs
+            else (folder / f"{n}.jpg").read_bytes()
+        )
+        encoded = base64.b64encode(image).decode()
         content.extend(
             [
                 {"type": "text", "text": f"F{n}"},
@@ -153,6 +166,7 @@ def generate(folder, skill, cache):
     receipt = request(prompt, validate_caption, cache, folder, info["frames"])
     return {
         "caption": receipt["result"]["caption"],
+        **{k: info[k] for k in ("video_sha256", "pose_sha256") if k in info},
         "tokens": receipt["usage"]["completion_tokens"],
         "cap": receipt,
     }
@@ -170,7 +184,7 @@ def validate_ids(ids):
 def batch(ids, worker, workers):
     validate_ids(ids)
     with ThreadPoolExecutor(workers) as pool:
-        return dict(zip(ids, pool.map(worker, ids)))
+        return dict(zip(ids, pool.map(worker, ids), strict=True))
 
 
 def arguments(description):

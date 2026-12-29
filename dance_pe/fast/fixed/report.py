@@ -1,10 +1,13 @@
 """Paired clip-level estimates. Never auto-delete captions or publish a new skill."""
 
 import statistics
+from collections import Counter
 
 import numpy as np
 
-from .score import ratio
+from .attributes import rate as ratio
+from .attributes import summarize
+from .score import screen
 
 
 def totals(rows):
@@ -18,6 +21,7 @@ def totals(rows):
     m = count("n_claim")
     hit = count("matches")
     return dict(
+        attributes=summarize([r["attributes"] for r in rows]),
         refs=n,
         claims=m,
         matches=hit,
@@ -25,6 +29,7 @@ def totals(rows):
         precision=ratio(hit, m),
         recall=ratio(hit, n),
         parsed_fraction=ratio(m, m + count("untyped")),
+        untyped=count("untyped"),
         missing_actions=lengths("missing_actions"),
         extra_actions=lengths("extra_actions"),
         order_loss=count("order_loss"),
@@ -56,6 +61,8 @@ def compare(results):
         for side in ("baseline", "candidate")
     }
     a, b = summary["baseline"], summary["candidate"]
+    screens = {k: screen(pair) for k, pair in results.items()}
+    counts = Counter(screens.values())
     diff = np.array(
         [r["candidate"]["f1"] - r["baseline"]["f1"] for r in usable.values()]
     )
@@ -71,13 +78,17 @@ def compare(results):
         reasons.append("no_clear_paired_gain")
     if not (a["pose_refs"] or a["landmark_refs"]):
         reasons.append("no_pose_support")
+    if counts["candidate"] <= counts["baseline"]:
+        reasons.append("no_lead_after_abstention")
+    for key in ("order_hits", "direction_hits"):
+        if b["attributes"][key] < a["attributes"][key]:
+            reasons.append("check_" + key)
     for key in (
         "precision",
         "recall",
         "landmark_hits",
         "pose_hits",
         "detail_hits",
-        "parsed_fraction",
     ):
         if a[key] is None or b[key] is None or b[key] < a[key]:
             reasons.append("check_" + key)
@@ -87,6 +98,8 @@ def compare(results):
     return dict(
         **summary,
         n=len(results),
+        screen_counts=dict(counts),
+        uncertain=[k for k, v in screens.items() if v == "uncertain"],
         n_paired=len(diff),
         no_reference=no_ref,
         invalid=invalid,

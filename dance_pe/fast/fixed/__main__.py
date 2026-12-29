@@ -13,11 +13,13 @@ from dance_pe.model import save
 
 from .. import generate as gen
 from ..prepare import dense_frames, load_ms, prepare, verified
+from . import open_review
 from .observe import decode, observe, parse, prompts
 from .pose import corroborate, landmarks
 from .report import compare
-from .review import write_review
+from .review import binding, write_review
 from .score import score
+from .signals import cues
 
 
 def digest(obj):
@@ -52,6 +54,7 @@ def sources():
     root = Path(__file__).resolve().parents[1]
     files = [
         *root.glob("fixed/*.py"),
+        root / "fixed/review.html",
         root / "metrics/skeleton.py",
         root / "features.py",
         root / "generate.py",
@@ -104,15 +107,23 @@ def reference(data, out, inputs, records, instructions, workers):
         frames = gen.load(folder / "input.json")["frames"]
         ms = records[k]
         raw = verified(data / "poses" / (k + ".npz"), ms["pose_sha256"])
+        with np.load(io.BytesIO(raw)) as p:
+            windows = cues(p, frames)
         try:
             receipt = observe(folder, frames, instructions, out / "cache")
         except gen.InvalidObservation as exc:
-            return dict(events=[], pose=[], invalid=str(exc))
+            return dict(events=[], pose=[], signals=windows, invalid=str(exc))
         events = decode(receipt["result"], frames=frames)
         with np.load(io.BytesIO(raw)) as p:
             checks = corroborate(p, ms, events)
             inventory = landmarks(p, ms)
-        return dict(events=events, pose=checks, landmarks=inventory, receipt=receipt)
+        return dict(
+            events=events,
+            pose=checks,
+            landmarks=inventory,
+            signals=windows,
+            receipt=receipt,
+        )
 
     path = out / "bank.json"
     if not path.exists() and (out / "bank_hash.json").exists():
@@ -131,14 +142,25 @@ def reference(data, out, inputs, records, instructions, workers):
 def read_captions(path, records):
     rows = gen.load(path)
     values = {}
+    id_only = []
     for k, ms in records.items():
+        if k not in rows:
+            raise ValueError(
+                f"Missing original clip ID {k} in {path}. Do not join by display number."
+            )
+        if "video_sha256" not in rows[k]:
+            id_only.append(k)
         for field in ("video_sha256", "pose_sha256"):
             if field in rows[k] and rows[k][field] != ms[field]:
                 raise ValueError(f"Mismatched {field} for {k}")
         cap = rows[k]["caption"]
         gen.validate_caption({"caption": cap})
         values[k] = cap
-    return values
+    if id_only:
+        print(
+            f"Warning: {len(id_only)} captions in {path} have no video hash. Verify original IDs."
+        )
+    return values, id_only
 
 
 def evaluate(texts, bank, instructions, cache, workers):
@@ -175,6 +197,11 @@ def main():
     p.add_argument("--ids", type=Path, help="Optional subset of dev.txt")
     p.add_argument("--limit", type=int, default=20)
     p.add_argument("--workers", type=int, default=2)
+    p.add_argument(
+        "--open-budget",
+        type=int,
+        help="Extra anonymous paired video checks (default min(4, N//5), 0 for human-only checks)",
+    )
     p.add_argument("--name", default="dense-r5")
     mode = p.add_mutually_exclusive_group()
     mode.add_argument(
@@ -202,12 +229,22 @@ def main():
         p.error("Positive worker count required")
     records = select(a.data, a.ids, a.limit)
     ids = list(records)
-    baseline = read_captions(a.baseline, records)
-    candidate = read_captions(a.candidate, records) if a.candidate else None
+    baseline, old_ids = read_captions(a.baseline, records)
+    candidate, new_ids = (
+        read_captions(a.candidate, records) if a.candidate else (None, [])
+    )
+    id_only = dict(baseline=old_ids, candidate=new_ids)
     skill = None if candidate else (a.skill or gen.SKILLS / "caption/r5.md").read_text()
     n = len(ids)
+    extra = min(4, n // 5) if a.open_budget is None else a.open_budget
+    if not 0 <= extra <= n:
+        p.error("--open-budget must lie between 0 and the selected clip count")
     budget = dict(
-        clips=n, video_reference=n, video_candidate=0 if candidate else n, text=2 * n
+        clips=n,
+        video_reference=n,
+        video_candidate=0 if candidate else n,
+        text=2 * n,
+        video_open=extra,
     )
     print("Cold initial requests (before cache hits and retries)", budget, flush=True)
     if a.plan:
@@ -219,6 +256,7 @@ def main():
         print("Prepared", inputs)
         return
     inst = prompts()
+    inst["open"] = (gen.SKILLS / "open_review.md").read_text()
     settings = dict(
         model=os.environ["PE_MODEL"],
         revision=os.environ.get("PE_REVISION", ""),
@@ -233,14 +271,15 @@ def main():
             ids=ids,
             baseline=digest(baseline),
             candidate=digest(candidate),
+            id_only=id_only,
             skill=skill,
             budget=budget,
         ),
     )
     bank = reference(a.data, out, inputs, records, inst["video"], a.workers)
-    if not any(any(v["action"] != "other" for v in b["events"]) for b in bank.values()):
+    if all("invalid" in b for b in bank.values()):
         raise ValueError(
-            "No scorable reference. Inspect bank.json before further inference."
+            "All video observations failed. Inspect bank.json before further inference."
         )
     cache = out / "cache"
     if candidate is None:
@@ -255,11 +294,68 @@ def main():
         for k in ids:
             results[k][side] = graded[k]
     report = compare(results)
-    report.update(bank_sha256=digest(bank), judge_sha256=digest(settings))
+    report.update(
+        bank_sha256=digest(bank), judge_sha256=digest(settings), id_only=id_only
+    )
     save(run / "judged.json", results)
+    tags, selected = open_review.route(results, bank, extra)
+    # Let human voters see the same hand evidence regardless of model routing.
+    details = gen.batch(
+        ids,
+        lambda k: open_review.cached_panels(
+            out,
+            k,
+            inputs / k,
+            a.data / "videos" / (k + ".mp4"),
+            records[k]["video_sha256"],
+            bank[k]["signals"].get("crops", []),
+        ),
+        a.workers,
+    )
+    detail_hash = digest(
+        {
+            k: {str(f): hashlib.sha256(jpg).hexdigest() for f, jpg in panels.items()}
+            for k, panels in details.items()
+        }
+    )
+    freeze(out / "detail_hash.json", detail_hash)
+    report["detail_sha256"] = detail_hash
+    checked = (
+        gen.batch(
+            list(selected),
+            lambda k: open_review.inspect(
+                k, results[k], inputs / k, out, details[k], inst["open"]
+            ),
+            a.workers,
+        )
+        if selected
+        else {}
+    )
+    save(run / "open.json", dict(flags=tags, selected=selected, reviews=checked))
+    evidence = open_review.summarize(checked)
+    report.update(
+        open_review=evidence, selection=selected, metric_screen=report["recommendation"]
+    )
+    # Both sorts of discrepancies matter. Open evidence can challenge even
+    # a lower fixed F1. Neither automatic channel is allowed to select a skill.
+    if any(
+        evidence.get(k)
+        for k in ("invalid", "candidate_risk", "candidate_gain", "both_missed")
+    ):
+        report["recommendation"] = "review_open_evidence"
+    report["review_id"] = binding(report, results, checked, a.name)
     save(run / "summary.json", report)
     print(json.dumps(report, indent=2))
-    write_review(run / "review.html", inputs, results, bank)
+    write_review(
+        run / "review.html",
+        inputs,
+        results,
+        bank,
+        report["review_id"],
+        checked,
+        tags,
+        details,
+    )
     print("Review files in", run)
 
 

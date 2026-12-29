@@ -1,58 +1,84 @@
-# PE-Fast · 固定动作证据的低成本对照
+# PE-Fast · 动作指标与独立画面复核
 
-首轮只验证一个改动。复用原 R5 的开发集 Caption，保持 R5 生成提示词，候选使用 8 fps 基础帧和最多 7 张补帧。两版都用同一份独立视频观察、同一解析器和同一匹配程序评估。**先看 20 条配对是否值得继续，不重跑六轮 RSI。** 旧实验仍可按 [历史流程](README.md) 回放。新指标不能与旧版五分制直接比较。
+当前要判断的是哪条 Caption 更能让人复现视频中的编舞。先用两份已有文本校准 Judge，通过后再考虑提高采样率或更新生成提示词。**默认只运行一轮配对比较。保留 R5，除非盲审也支持替换。** 不更新权重，不自动修改提示，不用评分过滤训练集。
 
-## 在计算节点运行
+| 环节 | 看什么 | 产生什么 |
+|---|---|---|
+| 一次性视频观察 | 8 fps 基础帧和最多 7 张补帧，观察模型看不到 Caption、版本和姿态提示 | 每条最多 12 个带帧号的主要事件。DWPose 随后提供佐证，冻结到 `bank.json` |
+| 文本解析 | 每条 Caption 单独解析，看不到画面、另一版或参考 | 带逐字引文的动作、阶段、方向与空间属性 |
+| 程序计算 | 两份结构化记录 | 有序 F1、动作概念 F1、动作对顺序、方向、姿态与参考遗漏敏感性 |
+| 限额画面复核 | 每个入选片段一次看原画面、可用手部放大图与匿名 A/B，不看参考库、分数或选择原因 | 手部、支撑变化、整体移动及其他主要动作的独立证据。可以两版都漏，也可以看不清 |
+| 人工盲审 | 视频采样帧、同帧手部放大和完整 A/B | 验证自动排序是否可信。仅在展开自动分析前作出的选择进入校准 |
 
-使用原分支的 Python 3.10+、NumPy、Pillow、FFmpeg 和 OpenAI 兼容多图端点，无需训练或新增模型。服务应支持每个请求至少 48 张图、JSON 对象、seed、关闭 Thinking、usage 和足够的上下文。只使用获准处理数据的服务，图像和英文会发到该地址。沿用已有 PE_BASE_URL、PE_MODEL 和可选的 PE_LOCAL_KEY。PE_REVISION 建议填写实际部署的权重版本，同名模型切换权重时必须更换版本和输出目录。
+## 第一步 · 复用开发集 R0 与 R5
 
-从仓库根目录运行。D 包含 videos/、poses/、ms42.jsonl、dev.txt 和 test.txt，格式沿用 [原实验](README.md)。BASE 指向**开发集** r5/captions.json，也可用对应 judged.json，按原始 ID 找 caption 字段。若旧文件没有来源哈希，请先确认来自同一批原始 ID。下面使用旧 README 示例中的目录。
+从仓库根目录运行。准备 Python 3.10+、NumPy、Pillow 9.1+、支持 `-fps_mode passthrough` 的 FFmpeg 和[原数据布局](README.md)。模型端点需支持最多 48 张图片、JSON 输出、seed、关闭 Thinking、usage 和对应上下文长度。只向获准处理原视频和 Caption 的端点发请求。下面的地址和名称为部署示例，沿用已有节点的配置。可选 `PE_LOCAL_KEY`，建议将 `PE_REVISION` 设为实际权重版本。
 
 ```bash
 export PE_BASE_URL=http://127.0.0.1:8000/v1
 export PE_MODEL=qwen38-flash-next
 D=.dance-fast-runs/data
-BASE=.dance-fast-runs/example/rsi/r5/captions.json
-O=.dance-fast-runs/fixed-20
-python3 -m dance_pe.fast.fixed --data "$D" --baseline "$BASE" --out "$O" --plan
-python3 -m dance_pe.fast.fixed --data "$D" --baseline "$BASE" --out "$O" --workers 2
+R=.dance-fast-runs/example/rsi
+O=.dance-fast-runs/hybrid-20
+python3 -m dance_pe.fast.fixed --data "$D" --out "$O" --name calibration \
+  --baseline "$R/r0/captions.json" --candidate "$R/r5/captions.json" --plan
+python3 -m dance_pe.fast.fixed --data "$D" --out "$O" --name calibration \
+  --baseline "$R/r0/captions.json" --candidate "$R/r5/captions.json" --workers 2
 ```
 
-- 默认在 dev.txt 内根据 ID 哈希确定性选择 20 条。--ids 可限制在指定的开发集子集，--limit 调整数量。检查 dev/test 的 ID 和视频 SHA-256，测试集不会用于本轮推理。相同源视频的不同切片仍需在切分时按来源分组。
-- --plan 只检查清单、Caption 和预算。--prepare-only 执行 CPU 预处理并锁定样本和图像。首次在线运行前不要设置 PE_OFFLINE=1。中断后用原命令恢复。已有成功缓存时可用 PE_OFFLINE=1 重放，缺失缓存直接报错。
-- 如两版文本都有，可加 --candidate /path/to/other/captions.json --name existing，跳过候选生成。后续只修改生成 Skill 时加 --skill /path/to/skill.md --name r6，沿用同一 O 和样本。切换基线或候选时用新名字。独立重复实验必须用新 O。
-- 首轮每条最多需要一次视频观察、一次候选生成、两次独立的短文本解析，20 条共 40 次带图和 40 次纯文本初始请求。命中缓存会减少请求。两种抽取默认温度 0，seed 100，上限 768 tokens。失败时仅重试一次，温度 0.1、seed 101、上限 1024。生成沿用原 R5 参数，最多重试三次。固定基线后每个新候选通常只需一次生成和一次纯文本解析。这里的请求数不是 GPU 时长估算。
-- 生产只执行下文的 prepare 和 generate，不调用任何 Judge。开发集固定评测有额外的成本。
+- 初次使用新目录。旧 8 事件版本的缓存和评分不可混用。`--plan` 只检查清单和 Caption 并显示预算。`--prepare-only` 只做 CPU 视频预处理。中断后用原命令恢复，已有完整缓存可设 `PE_OFFLINE=1` 验证。
+- 仅从 `dev.txt` 确定性选择 20 个原始 ID。`--ids` 可限制到开发子集，`--limit` 调整数量。检查开发与测试 ID 和视频摘要。来自同一源视频的不同切片应按来源分组划分。**勿按 PE001 等展示编号跨批次拼接**。可接受带 `caption` 字段的历史 `judged.json`。已有摘要不符会中止。缺少来源哈希的老记录会提示并列在 `id_only`，使用前核对原始清单。
+- 冻结样本、评测源码、图像、模型配置、评测提示词、视频参考和手部图摘要。比较不同生成版本时沿用同一 `O` 和不同 `--name`。更换评测器、模型权重或媒体后使用新目录重评双方。不要同时启动两个进程写相同目录。
 
-## 如何决定下一步
+### 请求预算
 
-打开 `$O/runs/dense-r5/review.html`，先盲看 A/B，核查转身、移动、脚步、次序和收尾。点击选择后再展开证据，最后导出 votes.json。页面内置压缩的采样帧，可拷到本机离线打开，含私有内容，请勿提交仓库。展开证据后才选择会标为 blind=false。争议处以原视频为准。
+默认额外复核数量为 `min(4, N//5)`，用 `--open-budget` 调整。`--open-budget 0` 关闭额外视觉推理，手部局部图和人工盲审仍可用。下面按 20 条、首次成功、不同输入且未跨样本命中相同文本缓存估算。
 
-再读同目录下的 summary.json 和 judged.json。**先确认能否识别真正的差异，再决定要不要扩大样本。** 若程序偏好与盲审相反，检查具体未匹配事件，保留原 R5。新设置不能直接向整库放量。
+| 运行方式 | 建立参考 | 新生成 | 画面复核 | 纯文本解析 |
+|---|---:|---:|---:|---:|
+| 已有 R0/R5，首次校准 | 20 | 0 | 4 | 40 |
+| 直接从历史 R5 测密采样，首次冷启动 | 20 | 20 | 4 | 40 |
+| 沿用已校准目录，每个新候选 | 0 | 20 | 4 | 20 |
+| 量产 20 条 | 0 | 20 | 0 | 0 |
 
-|字段|含义|
-|---|---|
-|mean_f1、delta_mean_f1、ci95|逐片段有序 F1 的均值、候选减基线、按片段配对重采样 2,000 次的百分位区间。未计模型波动或同源相关性|
-|precision、recall|所有有效配对的匹配总数分别除以文本、视觉的可比较事件总数。仅表示抽取后的事件一致程度|
-|missing_actions、extra_actions|只按动作类别做一对一匹配后，视频或文本中剩余的事件。未匹配不等于真实遗漏或幻觉|
-|spatial_loss、order_loss|加入可比空间属性后损失的匹配数，再加入时间约束后进一步损失的匹配数|
-|pose_hits、pose_refs、pose_recall|在 16 fps 骨骼可以佐证的视觉事件子集上的有序匹配数、分母和召回率|
-|landmark_hits、landmark_refs、landmark_recall|独立于 RGB 观察的大幅骨骼动作类别在文本中出现的数量、分母和比例。按视频和类别去重，不评价顺序或次数|
-|parsed_fraction、detail_hits|可比较标签占已提取文本事件的比例，及匹配事件明确写对的画面侧和目标属性数量。未知属性不获细节分|
-|invalid、no_reference|解析无效或缺乏可比视觉参考的样本。双方一起退出配对统计。空文本事件面对有效参考记零召回|
+观察、解析与复核用温度 0、seed 100，首次最多 768 tokens。输出无效时只重试一次，温度 0.1、seed 101、上限 1024。生成使用原 R5 解码参数，最多重试三次。实际 GPU 时间取决于帧数、图像分辨率、上下文和并发。
 
-每个视频和文本各抽取至多 8 个主要事件。程序通过动态规划求最多可匹配事件数 M，优先保留有明确相同属性的配对。一个事件只能被使用一次，时间区间互不重叠时不能逆序，明确同时的两件事需要有重叠的观察区间。F1 = 2M / (视频可比事件数 + 文本可比事件数)。other 不参与匹配，? 不推断。画面初始位置、移动方向及生理侧分开处理。空间损失和时序损失用于解释分差，不重复扣分。所有索引从 0 开始，复核页从 1 编号。
+## 第二步 · 校准自动排序
 
-本轮选版规则是保守的试验起点。少于 10 个配对、可比片段低于 90%、有无效抽取、两类姿态证据都缺失、F1 差值区间下界不大于 0，任一都会给出 keep_baseline。还要求汇总 precision、recall、两类姿态命中、明确属性命中和可比标签占比均无退化，时序与空间损失不增加。通过后仅提示 review_candidate，需盲审确认。不会自动替换生产 Skill，也不会自动删掉训练数据。
+在浏览器打开 `$O/runs/calibration/review.html`，先为整组选择 A、B、相当或无法判断，再展开分析。可以记录争议时刻。导出 `votes.json`，将路径传入下列命令。盲审页内嵌私有画面，关闭页面前保存投票。原始报告、投票和缓存均留在本地。
 
-## 评测边界和复现
+```bash
+python3 -m dance_pe.fast.fixed.calibrate \
+  --run "$O/runs/calibration" --votes "$HOME/Downloads/votes.json"
+python3 -m dance_pe.fast.fixed.stress --bank "$O/bank.json" > "$O/stress.json"
+```
 
-1. 模型通过[共同动作词表](skills/fixed_events.md)分别[观察视频](skills/fixed_video.md)和[抽取原文](skills/fixed_text.md)。前者看不到候选、姿态提示和版本，后者看不到画面、参考动作或另一条 Caption。模型不打主观维度分。检查帧号、标签、逐字引文和阶段顺序。一次观察仍可能看错，模型没有提取的动作不能靠 F1 自行恢复。
-2. [姿态验证](../../dance_pe/fast/fixed/pose.py)只提供正向佐证。稳定轨迹、变化方向、时间重叠及可验证的腕部终点用于核对视频观察。独立动作清单将原骨骼提取幅度阈值乘 1.5，每个类别只保留一个最强区间。二维投影不能确认接触、深度和人体解剖左右。DWPose 与生成提示共享来源，不能充当独立真值。
-3. 输出根目录锁定样本、输入帧、评测源码、模型配置、提示词以及 bank.json 的摘要。新候选复用该参考，变更评估标准须在独立目录重新对双方评分。缓存键覆盖推理参数、重试配置、输入和 PE_REVISION。旧缓存缺这些字段，只在显式离线、未设版本的历史回放中回退读取。不要并发运行多个进程写同一 O。
-4. 开发样本只是低成本筛查。用同一模型生成与观察仍可能有共同偏差。8 个事件的上限也会影响复杂舞段。旧 R5 可能使用不同推理服务，若版本不同，结果不能单独归因于帧密度。切勿以这批开发结果替代独立论文测试集。
+`calibration.json` 会检查样本、A/B 映射和本次结果摘要。重复或错配拒绝处理。未答、已揭盲后重选、人工平局和无法判断单列。主判据 `metrics.screen` 的分母是**全部能分出偏好的盲审对**。程序打平、缺失、弃权均不算判对。同时列出实际判优覆盖率、判优时的一致率、反向案例 ID 和 95% Wilson 区间。另报原始有序 F1、动作概念 F1、顺序召回和方向召回的对照，避免看完结果才挑指标。
 
-## 生产入口和本地测试
+- `diagnostic_only` 表示评分只能定位问题。优先查看程序判反的样本和两版都遗漏的动作。不要据此自动选版。
+- `screen_only` 表示这批样本支持辅助筛选。要求全组完成且无非盲选择，明确偏好至少 10 条且不低于总数一半，主判据一致率区间下界大于 0.5，判对数超过恒选样本中多数胜方。全选 R5 即便碰巧一致，也不足以验证区分能力。这是探索性门槛，不代表跨数据集有效。Wilson 区间假设片段独立，未计同舞者、同歌曲、抽取随机性或标注分歧。
+- 开放复核依赖模型，且是有偏抽样，不能当成人工 GT 或全库错误率。先用盲审校准，最终用未参与选版的视频验证，再看下游 H3 的动作遵循和卡点。
+
+[指标来源、受控干预结果与已知盲区](reports/hybrid.md) 给出了各项分母和复现实验。
+
+## 第三步 · 只改一个变量
+
+使用已校准的 `O` 复用参考与文本缓存。默认候选保持 R5 提示词，只提高采帧密度。要归因于采帧，原 R5 与新候选必须使用相同模型和解码配置。
+
+```bash
+python3 -m dance_pe.fast.fixed --data "$D" --out "$O" --name dense-r5 \
+  --baseline "$R/r5/captions.json" --workers 2
+```
+
+若密采样获盲审支持，后续以 `$O/runs/dense-r5/captions.json` 为基线，在相同输入上只修改生成 Skill。用 `--name r6 --skill /path/to/r6.md` 指定自己编写的候选。若校准失败，先查看 `judged.json` 中的未对齐动作、`open.json` 的证据与原视频。确认问题来自观察或抽取后再整体更换 Judge 重评。
+
+### 如何看结果
+
+`summary.json` 保留原始 `wins/ties/losses` 和配对 F1 差值的 2,000 次 Bootstrap 95% 区间。`screen_counts` 加入参考敏感性弃权。`metric_screen` 在有效配对至少 10 条且覆盖率至少 90%、无无效抽取、有姿态证据、区间下界大于零、弃权后胜多于负、准确率和召回等护栏通过时给出 `review_candidate`。否则保留基线。若开放复核另外发现候选风险、可能改进、共同漏写或无效复核，顶层 `recommendation` 改为 `review_open_evidence`。无论分数升降都保留这些案例。所有建议仅供复核。
+
+## 量产与测试
+
+量产只运行预处理和生成，正常每条视频一次视觉生成。示例中的 `dev.txt` 替换为实际生产清单。
 
 ```bash
 P=.dance-fast-runs/production
@@ -62,7 +88,3 @@ python3 -m dance_pe.fast.generate --ids "$D/dev.txt" --inputs "$P/inputs" \
   --out "$P/run" --workers 2
 python3 -m unittest discover -s tests -p 'test_dance*.py'
 ```
-
-以上以 dev.txt 演示，量产时替换成实际清单。常规每条单次生成，输出仍为 captions.json。固定采样取 F0 到 F80 的 41 张偶数帧，按原 pose/risk 优先级最多补 7 张奇数帧。不得仅手改 input.json 而遗漏图像。
-
-本地验证使用旧 PE200 数据，未使用本次飞书留出集。200 条代码实跑的平均采样张数为 47.17，范围 44–48，最大观察间隔 125 ms。按原 skeleton.extract 默认阈值，在首尾跨度 3–5 个源帧间隔的 784 个短区间中，闭区间内至少三张观察帧的数量为旧 Judge 166、旧生成器 518、新采样 699。独立姿态清单在 168/200 条上有至少一个动作。仅验证输入密度和可用证据，未测得 Qwen 语义准确率或下游视频生成收益。

@@ -2,9 +2,9 @@
 
 from functools import lru_cache
 
-
-def ratio(n, d):
-    return n / d if d else None
+from .attributes import components
+from .attributes import rate as ratio
+from .observe import MAX_EVENTS
 
 
 def attributes(v, t):
@@ -22,13 +22,13 @@ def attributes(v, t):
 
 
 def align(video, text, *, ordered=True, spatial=True):
-    """Return (video index, caption index) pairs. At most 8 video and 8 text events.
+    """Return (video index, caption index) pairs for the bounded event lists.
 
     A used reference cannot be reused. A later phase must not precede an
     already-matched interval. Simultaneous claims require overlapping evidence.
     Within a phase the order of the caption's clauses is irrelevant.
     """
-    if len(video) > 8 or len(text) > 8:
+    if len(video) > MAX_EVENTS or len(text) > MAX_EVENTS:
         raise ValueError("Exceeded alignment budget")
     options = []
     for t in text:
@@ -47,32 +47,52 @@ def align(video, text, *, ordered=True, spatial=True):
         sum(1 << j for j, x in enumerate(video) if x["start"] >= v["end"])
         for v in video
     ]
-    earlier = [
-        sum(1 << j for j, x in enumerate(video) if x["end"] <= v["start"])
-        for v in video
-    ]
 
     @lru_cache(None)
-    def best(c, used, concurrent):
+    def best(c, used, blocked):
         if c == len(text):
             return 0, 0, ()
-        same_next = c + 1 < len(text) and text[c]["phase"] == text[c + 1]["phase"]
-        result = best(c + 1, used, concurrent if same_next else 0)
+        same_next = (
+            ordered and c + 1 < len(text) and text[c]["phase"] == text[c + 1]["phase"]
+        )
+        result = best(c + 1, used, blocked if same_next else 0)
         for i, specificity in options[c]:
             bit = 1 << i
             if used & bit:
                 continue
-            if ordered and (used & later[i] or concurrent & earlier[i]):
+            if ordered and (used & later[i] or blocked & bit):
                 continue
+            # Only the disjoint later intervals are blocked within a phase.
+            # Keep their union, not all permutations of simultaneous events.
             n, quality, tail = best(
-                c + 1, used | bit, (concurrent | bit) if same_next else 0
+                c + 1, used | bit, (blocked | later[i]) if same_next else 0
             )
             alt = (n + 1, quality + specificity, ((i, c),) + tail)
             if alt[:2] > result[:2]:
                 result = alt
         return result
 
-    return best(0, 0, 0)[2]
+    pairs = best(0, 0, 0)[2]
+    best.cache_clear()
+    return pairs
+
+
+def screen(pair):
+    """Abstain if ignoring unmatched action occurrences can erase a lead.
+
+    This is a sensitivity check, not an upper bound on true video fidelity.
+    Direction/order conflicts remain counted, only action-only extras are masked.
+    """
+    if any("invalid" in x or x["f1"] is None for x in pair.values()):
+        return "missing"
+    a, b = pair["baseline"], pair["candidate"]
+    if a["f1"] == b["f1"]:
+        return "tie"
+    best = "candidate" if b["f1"] > a["f1"] else "baseline"
+    worse = a if best == "candidate" else b
+    if pair[best]["f1"] <= worse["f1_ignore_extra"]:
+        return "uncertain"
+    return best
 
 
 def score(video, text, pose, landmarks=()):
@@ -91,7 +111,10 @@ def score(video, text, pose, landmarks=()):
     unmatched = sorted(set(claims) - matched_c)
     # This check also sees large movements missed by the visual extractor.
     missed_pose = sorted(set(landmarks) - {e["action"] for e in text})
+    extras = sorted(set(claims) - {c for v, c in action_only})
     return dict(
+        attributes=components(video, text),
+        f1_ignore_extra=ratio(2 * hit, n + m - len(extras)) if n else None,
         n_landmarks=len(landmarks),
         missed_pose=missed_pose,
         n_ref=n,
@@ -107,7 +130,7 @@ def score(video, text, pose, landmarks=()):
         unmatched=unmatched,
         # Separate missing actions from actions lost to order or attributes.
         missing_actions=sorted(set(refs) - {v for v, c in action_only}),
-        extra_actions=sorted(set(claims) - {c for v, c in action_only}),
+        extra_actions=extras,
         action_pairs=action_only,
         unordered_pairs=free,
         spatial_loss=len(action_only) - len(free),

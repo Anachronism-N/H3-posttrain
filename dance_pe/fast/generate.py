@@ -23,7 +23,13 @@ def load(path):
     return json.loads(path.read_text(encoding="utf8"))
 
 
-def request(prompt, validate, cache, folder=None, frames=(), *, text_only=False):
+class InvalidObservation(ValueError):
+    """A fixed extractor failed output validation after the allowed retry."""
+
+
+def request(
+    prompt, validate, cache, folder=None, frames=(), *, text_only=False, fixed=False
+):
     endpoint = os.environ["PE_BASE_URL"].rstrip("/") + "/chat/completions"
     model = os.environ["PE_MODEL"]
     content = [{"type": "text", "text": prompt}]
@@ -46,8 +52,24 @@ def request(prompt, validate, cache, folder=None, frames=(), *, text_only=False)
         "chat_template_kwargs": {"enable_thinking": False},
         "response_format": {"type": "json_object"},
     }
+    # Hash the complete decoding policy, including fallbacks. No key or image
+    # bytes are stored in the receipt. Pin a new revision for a weight change.
+    if fixed:
+        attempts = [
+            dict(temperature=0, seed=100, max_tokens=768),
+            dict(temperature=0.1, seed=101, max_tokens=1024),
+        ]
+    elif text_only:
+        attempts = [dict(temperature=0.2 if i else 0, max_tokens=800) for i in range(4)]
+    else:
+        attempts = [
+            dict(temperature=0.1, seed=100 + i, max_tokens=512 + 160 * i)
+            for i in range(4)
+        ]
     digest = hashlib.sha256(
-        json.dumps([endpoint, body, text_only]).encode()
+        json.dumps(
+            [endpoint, body, text_only, attempts, os.getenv("PE_REVISION", "")]
+        ).encode()
     ).hexdigest()
     path = cache / (digest + ".json")
     if path.exists():
@@ -55,16 +77,22 @@ def request(prompt, validate, cache, folder=None, frames=(), *, text_only=False)
         validate(receipt["result"])
         return receipt
     if os.getenv("PE_OFFLINE") == "1":
+        # Pre-policy caches are only trustworthy for explicit legacy replay.
+        if not fixed and not os.getenv("PE_REVISION"):
+            old = hashlib.sha256(
+                json.dumps([endpoint, body, text_only]).encode()
+            ).hexdigest()
+            if (cache / (old + ".json")).exists():
+                receipt = load(cache / (old + ".json"))
+                validate(receipt["result"])
+                return receipt
         raise RuntimeError("Offline cache miss")
     headers = {"Content-Type": "application/json"}
     if os.getenv("PE_LOCAL_KEY"):
         headers["Authorization"] = "Bearer " + os.environ["PE_LOCAL_KEY"]
     start = time.monotonic()
-    for i in range(4):
-        if text_only:
-            body.update(temperature=0.2 if i else 0, max_tokens=800)
-        else:
-            body.update(temperature=0.1, seed=100 + i, max_tokens=512 + 160 * i)
+    for i, settings in enumerate(attempts):
+        body.update(settings)
         req = urllib.request.Request(
             endpoint, data=json.dumps(body).encode(), headers=headers
         )
@@ -72,15 +100,20 @@ def request(prompt, validate, cache, folder=None, frames=(), *, text_only=False)
             with urllib.request.urlopen(req, timeout=600) as f:
                 response = json.load(f)
             choice = response["choices"][0]
-            if choice["finish_reason"] != "stop":
-                raise ValueError("Incomplete generation")
-            result = json.loads(choice["message"]["content"])
-            validate(result)
+            try:
+                if choice["finish_reason"] != "stop":
+                    raise ValueError("Incomplete generation")
+                result = json.loads(choice["message"]["content"])
+                validate(result)
+            except (ValueError, TypeError, KeyError, IndexError) as problem:
+                if fixed and i + 1 == len(attempts):
+                    raise InvalidObservation(str(problem)) from problem
+                raise
             usage = response["usage"]
             if type(usage["completion_tokens"]) != int:
                 raise ValueError("Missing token count")
         except (ValueError, TypeError, IndexError, KeyError, OSError) as exc:
-            if i == 3 or (
+            if i + 1 == len(attempts) or (
                 isinstance(exc, urllib.error.HTTPError)
                 and exc.code < 500
                 and exc.code not in (408, 429)
@@ -92,6 +125,7 @@ def request(prompt, validate, cache, folder=None, frames=(), *, text_only=False)
             "result": result,
             "usage": usage,
             "attempt": i + 1,
+            "decode": settings,
             "seconds": time.monotonic() - start,
             "key": digest,
         }

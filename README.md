@@ -3,7 +3,7 @@
 MiniMax-H3 post-training for music-driven dance video (OmniDance): bidirectional LoRA SFT (DeCFG adapters,
 guidance loss, Hybrid BF16 base), AR/causal experiments, music-condition injection, evaluation and review tooling.
 
-See [PE-Fast v2 and RSI](experiments/dance_pe_fast/README.md) for single-pass dance captions, prompt replay, and experimental pose metrics.
+Start with the [low-budget fixed Judge pilot](experiments/dance_pe_fast/fixed.md) for a paired check on 20 development clips using cached R5 captions. See [PE-Fast v2 and RSI](experiments/dance_pe_fast/README.md) for single-pass dance captions, prompt replay, and experimental pose metrics.
 
 ## Stage 2 with SOL61
 

@@ -2,6 +2,10 @@
 
 [代码](../../dance_pe/fast) · [R5 生成提示词](skills/caption/r5.md) · [固定 Judge](skills/judge.md) · [动作解析提示词](skills/parser.md) · [实验结果](reports/benchmark.md)
 
+## 推荐的低成本试验
+
+[固定动作证据，复用已有 R5 对照 20 条开发视频](fixed.md)。每条原视频只建立一次盲观察，Caption 单独按文本抽取，程序核对时序和空间并用完整骨骼佐证。新入口为 `python3 -m dance_pe.fast.fixed`。以下命令保留旧版采帧与六维评估，供复现。
+
 ## 单条生成
 
 ```mermaid

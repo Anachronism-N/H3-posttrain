@@ -48,7 +48,13 @@ def verified(path, digest):
     return data
 
 
-def prepare(ms, videos, poses, d):
+def dense_frames(extra):
+    """F0..80 at 8 fps, plus the highest-ranked odd pose/risk frames."""
+    odd = [int(i) for i in extra if i % 2]
+    return sorted(list(range(0, 81, 2)) + odd[:7])
+
+
+def prepare(ms, videos, poses, d, *, fixed=False):
     k = ms["id"]
     vid = verified(videos / (k + ".mp4"), ms["video_sha256"])
     with np.load(
@@ -112,6 +118,10 @@ def prepare(ms, videos, poses, d):
     assert len(set(frames)) == len(frames) <= 37
     judge = np.linspace(0, 80, 32).round().astype(int).tolist()
 
+    if fixed:
+        frames = judge = dense_frames(extra)
+        extra = {i: reason for i, reason in extra.items() if i in frames and i % 2}
+
     d.mkdir(parents=True, exist_ok=True)
     (d / "input.json").unlink(missing_ok=True)
     for n in sorted(set(frames + judge)):
@@ -134,10 +144,15 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     for flag in ["ms", "videos", "poses", "out", "ids"]:
         p.add_argument("--" + flag, type=Path, required=True)
+    p.add_argument(
+        "--fixed",
+        action="store_true",
+        help="8 fps + up to 7 extra frames, shared by generation and evaluation",
+    )
     a = p.parse_args()
     ids = a.ids.read_text().split()
     for key, ms in load_ms(a.ms, ids).items():
-        prepare(ms, a.videos, a.poses, a.out / key)
+        prepare(ms, a.videos, a.poses, a.out / key, fixed=a.fixed)
 
 
 if __name__ == "__main__":

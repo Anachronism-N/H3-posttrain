@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>PE-Fast · 编舞对照</title>
+<style>
+*{box-sizing:border-box}body{background:#f2f4f4;color:#182928;max-width:1240px;margin:0 auto;padding:22px 3vw;font:16px/1.58 system-ui}
+header,nav,footer{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{justify-content:space-between}h1{font-size:24px}h2{margin:0;font-size:19px}
+button,select{background:#fff;color:#1c423c;border:1px solid #bdceca;padding:9px 14px;border-radius:7px;font:inherit;cursor:pointer}
+button:hover,button.active{background:#0c6355;color:white}small,#meta{color:#476760}#meta{margin:6px 0 12px}
+main{display:grid;grid-template-columns:260px 1fr;gap:18px}.pair{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+article,section,details{padding:16px;background:white;border-radius:12px}section{align-self:start}img{display:block;width:100%;border-radius:6px}
+input{width:100%;accent-color:#0c6355}footer{justify-content:center}p{margin:10px 0}#votes{margin:16px 0}details{margin:12px 0}
+summary{cursor:pointer}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.7 system-ui}#note{margin-top:12px}
+@media(max-width:900px){.pair{grid-template-columns:1fr}}@media(max-width:660px){main{grid-template-columns:1fr}section{max-width:250px;margin:auto}}
+</style>
+<header><h1>PE-Fast · 编舞盲审</h1><nav><button id="prev">上一条</button><select aria-label="样本" id="jump"></select><button id="next">下一条</button></nav></header>
+<div id="meta"></div>
+<main>
+<section><img alt="舞者采样帧" id="pic"><input aria-label="原始帧号" type="range" id="bar" min="0" step="1">
+<footer><button id="play">播放</button><span id="clock"></span></footer></section>
+<div><div class="pair"><article><h2>A</h2><p id="A" lang="en"></p></article><article><h2>B</h2><p id="B" lang="en"></p></article></div>
+<p>哪个版本更准确地保留了主要动作、顺序和收尾？</p>
+<nav id="votes"></nav><small>看不清的细节无需猜测。建议先做选择，再展开自动分析。</small>
+<details id="more"><summary>核查动作、证据和版本</summary><pre id="audit"></pre></details>
+</div></main>
+<header id="note"><small id="status"></small><button id="download">导出盲审记录</button></header>
+<script>
+const rows=/*REPORT*/;
+const el=id=>document.getElementById(id), votes=new Map(), opened=new Set(), buttons=[];
+let i=0,j=0,timer=null;
+function frame(n){
+  const row=rows[i],f=row.frames[n];
+  j=n;el('pic').src='data:image/jpeg;base64,'+row.images[n];el('bar').value=n;
+  el('clock').textContent='F'+f+' · '+(f/16).toFixed(2)+' s';
+}
+function stop(){clearTimeout(timer);timer=null;el('play').textContent='播放'}
+function tick(){
+  const f=rows[i].frames;
+  if(j===f.length-1){stop();return}
+  timer=setTimeout(()=>{frame(j+1);tick()},(f[j+1]-f[j])*62.5);
+}
+el('play').onclick=()=>{if(timer){stop();return}if(j===rows[i].frames.length-1)frame(0);el('play').textContent='暂停';tick()};
+el('bar').oninput=e=>{stop();frame(+e.target.value)};
+function update(){
+  for(const b of buttons)b.classList.toggle('active',votes.get(i)?.choice===b.textContent);
+  el('status').textContent='已评 '+votes.size+' / '+rows.length+' · 仅保存在当前页面，关闭前请导出';
+}
+for(const label of ['A 更好','B 更好','相当','无法判断']){
+  const b=document.createElement('button');b.textContent=label;buttons.push(b);el('votes').append(b);
+  b.onclick=()=>{votes.set(i,{choice:label,blind:!opened.has(i)});update()};
+}
+function render(n){
+  stop();i=(n+rows.length)%rows.length;const r=rows[i];el('jump').value=i;el('more').open=false;
+  el('bar').max=r.frames.length-1;frame(0);update();
+  el('meta').textContent=r.id+' · '+r.frames.length+' 张观察帧 · 5 秒 · 仅供内部核查';
+  const describe=e=>[e.action,e.target,e.screen].filter(t=>t!=='?').join(' / ')+' · '+e.evidence;
+  const lines=['视频观察 · 帧号 / 骨骼佐证状态',...r.refs.map((e,h)=>'#'+(h+1)+' F'+e.start+'–'+e.end+' ['+r.checks[h]+'] '+describe(e))];
+  r.sides.forEach((s,h)=>{
+    const label=h?'B':'A';el(label).textContent=s.caption;
+    lines.push('',label+' · '+s.name);
+    if(s.invalid){lines.push('解析无效 '+s.invalid);return}
+    if(s.f1===null){lines.push('无可比参考事件');return}
+    lines.push('有序 F1 '+s.f1.toFixed(3)+' · 时序损失 '+s.order_loss+' · 空间损失 '+s.spatial_loss,
+      '按动作类别未覆盖的参考序号 '+(s.missing_actions.map(x=>'#'+(x+1)).join(' ')||'无'));
+    if(s.missed_pose.length)lines.push('骨骼大幅变化待核查 '+s.missed_pose.join(' / '));
+    s.events.forEach((e,k)=>{let p=s.pairs.find(x=>x[1]===k);lines.push('阶段 '+e.phase+' → '+(p?'#'+(p[0]+1):'未对齐')+' · '+describe(e))});
+  });
+  lines.push('','未对齐的事件需要回看原视频。骨骼只提供正向佐证。');el('audit').textContent=lines.join('\n');
+}
+el('more').ontoggle=()=>{if(el('more').open)opened.add(i)};
+rows.forEach((r,n)=>el('jump').add(new Option((n+1)+' / '+rows.length,n)));
+el('jump').onchange=e=>render(+e.target.value);el('prev').onclick=()=>render(i-1);el('next').onclick=()=>render(i+1);
+el('download').onclick=()=>{
+ const out=rows.map((r,n)=>({id:r.id,A:r.sides[0].name,B:r.sides[1].name,...votes.get(n)}));
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(out,null,2)],{type:'application/json'}));a.download='votes.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+};
+render(0);
+</script>
+</html>

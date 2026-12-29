@@ -124,13 +124,17 @@ def generate(folder, skill, cache):
     }
 
 
-def batch(ids, worker, workers):
+def validate_ids(ids):
     if (
         not ids
         or len(set(ids)) != len(ids)
         or any(not re.fullmatch("[A-Za-z0-9_-]+", s) for s in ids)
     ):
         raise ValueError("Provide unique clip IDs")
+
+
+def batch(ids, worker, workers):
+    validate_ids(ids)
     with ThreadPoolExecutor(workers) as pool:
         return dict(zip(ids, pool.map(worker, ids)))
 
